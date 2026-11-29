@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package user;
 
-option go_package = "tekora/pkg/gen/user;userpb";
+option go_package = "github.com/WhilsoM/tekora/pkg/gen/user;userpb";
 
 import "google/protobuf/timestamp.proto";
 
@@ -35,7 +35,7 @@ message LoginUserResponse {
     int64 id = 1;
     string phone_number = 2;
     string full_name = 3;
-    string address = 4;
+    optional string address = 4;
     google.protobuf.Timestamp created_at = 5;
 }
 
@@ -47,7 +47,7 @@ message GetUserByIDResponse {
     int64 id = 1;
     string phone_number = 2;
     string full_name = 3;
-    string address = 4;
+    optional string address = 4;
     google.protobuf.Timestamp created_at = 5;
 }
 
@@ -64,7 +64,7 @@ message UpdateUserByIDResponse {
     int64 id = 1;
     string phone_number = 2;
     string full_name = 3;
-    string address = 4;
+    optional string address = 4;
     google.protobuf.Timestamp created_at = 5;
 }
 

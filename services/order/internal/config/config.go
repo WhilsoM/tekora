@@ -11,17 +11,22 @@ import (
 )
 
 type Config struct {
-	DatabaseURL     string        `env:"DATABASE_URL,required"`
-	MaxOpenConns    int           `env:"DB_MAX_OPEN_CONNS" envDefault:"10"`
-	MaxIdleConns    int           `env:"DB_MAX_IDLE_CONNS" envDefault:"5"`
-	ConnMaxLifetime time.Duration `env:"DB_CONN_MAX_LIFETIME" envDefault:"1h"`
-	ConnMaxIdleTime time.Duration `env:"DB_CONN_MAX_IDLE_TIME" envDefault:"10m"`
+	Postgres PostgresConfig
+}
+
+type PostgresConfig struct {
+	URL string `env:"DATABASE_URL,required,notEmpty"`
+
+	MaxConns          int32         `env:"DB_MAX_CONNS" envDefault:"10"`
+	MinIdleConns      int32         `env:"DB_MIN_IDLE_CONNS" envDefault:"0"`
+	MaxConnLifetime   time.Duration `env:"DB_CONN_MAX_LIFETIME" envDefault:"1h"`
+	MaxConnIdleTime   time.Duration `env:"DB_CONN_MAX_IDLE_TIME" envDefault:"10m"`
+	HealthCheckPeriod time.Duration `env:"DB_HEALTH_CHECK_PERIOD" envDefault:"1m"`
 }
 
 func MustConfig(envPath string) *Config {
 	err := godotenv.Load(envPath)
-	if err != nil &&
-		!errors.Is(err, os.ErrNotExist) {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		log.Fatalf("load .env: %v", err)
 	}
 

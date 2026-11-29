@@ -5,11 +5,12 @@ import (
 	"log"
 	"net/http"
 	"os"
-	productpb "tekora/pkg/gen/product"
-	userpb "tekora/pkg/gen/user"
-	"tekora/services/gateway/internal/clients/product"
-	"tekora/services/gateway/internal/clients/user"
 	"time"
+
+	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
+	userpb "github.com/WhilsoM/tekora/pkg/gen/user"
+	"github.com/WhilsoM/tekora/services/gateway/internal/clients/product"
+	"github.com/WhilsoM/tekora/services/gateway/internal/clients/user"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"

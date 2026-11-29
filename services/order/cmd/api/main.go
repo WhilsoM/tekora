@@ -3,10 +3,11 @@ package main
 import (
 	"log/slog"
 	"os"
-	"tekora/services/order/internal/adapters/psql"
-	"tekora/services/order/internal/adapters/transport"
-	"tekora/services/order/internal/config"
-	"tekora/services/order/internal/core"
+
+	"github.com/WhilsoM/tekora/services/order/internal/adapters/psql"
+	"github.com/WhilsoM/tekora/services/order/internal/adapters/transport"
+	"github.com/WhilsoM/tekora/services/order/internal/config"
+	"github.com/WhilsoM/tekora/services/order/internal/core"
 )
 
 func main() {

@@ -2,10 +2,9 @@ package transport
 
 import (
 	"context"
-	"errors"
-	"log"
-	productpb "tekora/pkg/gen/product"
-	"tekora/services/product/internal/core"
+
+	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
+	"github.com/WhilsoM/tekora/services/product/internal/core"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -15,7 +14,7 @@ type productService interface {
 	GetProductByID(ctx context.Context, id int64) (core.ProductItem, error)
 	DeleteProductByID(ctx context.Context, id int64) error
 	CreateProduct(ctx context.Context, payload core.CreateProductPayload) (core.ProductItem, error)
-	UpdateProductByID(ctx context.Context, id int64, updates map[string]any) (core.ProductItem, error)
+	UpdateProductByID(ctx context.Context, id int64, payload core.UpdateProductPayload) (core.ProductItem, error)
 }
 
 type productServer struct {
@@ -38,7 +37,7 @@ func (s *productServer) GetProducts(ctx context.Context, req *productpb.GetProdu
 
 	products, err := s.svc.GetProducts(ctx)
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	res := make([]*productpb.ProductItemShort, len(products))
@@ -61,7 +60,7 @@ func (s *productServer) GetProductByID(ctx context.Context, req *productpb.GetPr
 
 	product, err := s.svc.GetProductByID(ctx, req.GetId())
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &productpb.GetProductByIDResponse{
@@ -79,7 +78,7 @@ func (s *productServer) GetProductByID(ctx context.Context, req *productpb.GetPr
 
 func (s *productServer) DeleteProductByID(ctx context.Context, req *productpb.DeleteProductByIDRequest) (*productpb.DeleteProductByIDResponse, error) {
 	if err := s.svc.DeleteProductByID(ctx, req.GetId()); err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &productpb.DeleteProductByIDResponse{
@@ -96,7 +95,7 @@ func (s *productServer) CreateProduct(ctx context.Context, req *productpb.Create
 		Stock:    req.Stock,
 	})
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &productpb.CreateProductResponse{
@@ -113,39 +112,16 @@ func (s *productServer) CreateProduct(ctx context.Context, req *productpb.Create
 }
 
 func (s *productServer) UpdateProductByID(ctx context.Context, req *productpb.UpdateProductByIDRequest) (*productpb.UpdateProductByIDResponse, error) {
-	updates := make(map[string]any)
-
-	if req.Name != nil {
-		updates["Name"] = *req.Name
+	payload := core.UpdateProductPayload{
+		Name:     req.Name,
+		Price:    req.Price,
+		Category: req.Category,
+		Stock:    req.Stock,
 	}
 
-	if req.Price != nil {
-		updates["Price"] = *req.Price
-	}
-
-	if req.Category != nil {
-		updates["Category"] = *req.Category
-	}
-
-	if req.Stock != nil {
-		updates["Stock"] = *req.Stock
-	}
-
-	if len(updates) == 0 {
-		return nil, errors.New("no updates")
-	}
-	log.Printf(
-		"fields: name=%v price=%v category=%v stock=%v",
-		req.Name != nil,
-		req.Price != nil,
-		req.Category != nil,
-		req.Stock != nil,
-	)
-
-	log.Printf("updates: %#v", updates)
-	product, err := s.svc.UpdateProductByID(ctx, req.GetId(), updates)
+	product, err := s.svc.UpdateProductByID(ctx, req.GetId(), payload)
 	if err != nil {
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &productpb.UpdateProductByIDResponse{

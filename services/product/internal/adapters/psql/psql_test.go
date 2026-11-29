@@ -6,13 +6,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tekora/services/product/internal/core"
-	"tekora/services/product/internal/testutils"
+	"github.com/WhilsoM/tekora/services/product/internal/core"
+	productdb "github.com/WhilsoM/tekora/services/product/internal/db"
+	"github.com/WhilsoM/tekora/services/product/internal/testutils"
 
-	"gorm.io/gorm"
+	"github.com/jackc/pgx/v5"
 )
 
-func setupTestRepository(t *testing.T) (*gorm.DB, *productRepository) {
+func setupTestRepository(
+	t *testing.T,
+) (*productdb.Queries, *productRepository) {
 	t.Helper()
 
 	migrationsDir := filepath.Join(
@@ -22,55 +25,79 @@ func setupTestRepository(t *testing.T) (*gorm.DB, *productRepository) {
 		"migrations",
 	)
 
-	db := testutils.NewPostgresTestContainer(t, migrationsDir)
-	repo := NewProductRepository(db)
+	pool := testutils.NewPostgresTestContainer(t, migrationsDir)
 
-	return db, repo
+	queries := productdb.New(pool)
+	repo := NewProductRepository(queries)
+
+	return queries, repo
+}
+
+func insertTestProduct(
+	t *testing.T,
+	queries *productdb.Queries,
+	payload core.CreateProductPayload,
+) int64 {
+	t.Helper()
+
+	product, err := queries.CreateProduct(
+		context.Background(),
+		productdb.CreateProductParams{
+			Name:     payload.Name,
+			Price:    payload.Price,
+			Category: payload.Category,
+			Stock:    payload.Stock,
+		},
+	)
+	if err != nil {
+		t.Fatalf("failed to insert test product: %v", err)
+	}
+
+	return product.ID
 }
 
 func TestGetProducts(t *testing.T) {
-	db, repo := setupTestRepository(t)
+	queries, repo := setupTestRepository(t)
 
-	products := []ProductItem{
-		{
-			Name:     "Mechanical Keyboard",
-			Price:    99,
-			Category: "Electronics",
-			Stock:    10,
-		},
-		{
-			Name:     "Gaming Mouse",
-			Price:    49,
-			Category: "Electronics",
-			Stock:    20,
-		},
-	}
+	firstID := insertTestProduct(t, queries, core.CreateProductPayload{
+		Name:     "Mechanical Keyboard",
+		Price:    99,
+		Category: "Electronics",
+		Stock:    10,
+	})
 
-	if err := db.Create(&products).Error; err != nil {
-		t.Fatalf("failed to create test products: %v", err)
-	}
+	secondID := insertTestProduct(t, queries, core.CreateProductPayload{
+		Name:     "Gaming Mouse",
+		Price:    49,
+		Category: "Electronics",
+		Stock:    20,
+	})
 
 	got, err := repo.GetProducts(context.Background())
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if len(got) != len(products) {
-		t.Fatalf("expected %d products, got %d", len(products), len(got))
+	want := []core.ProductItemShort{
+		{
+			ID:    secondID,
+			Name:  "Gaming Mouse",
+			Price: 49,
+		},
+		{
+			ID:    firstID,
+			Name:  "Mechanical Keyboard",
+			Price: 99,
+		},
 	}
 
-	for i, product := range products {
-		if got[i].ID != product.ID {
-			t.Errorf("expected ID %d, got %d", product.ID, got[i].ID)
-		}
+	if len(got) != len(want) {
+		t.Fatalf("expected %d products, got %d", len(want), len(got))
+	}
 
-		if got[i].Name != product.Name {
-			t.Errorf("expected name %q, got %q", product.Name, got[i].Name)
-		}
-
-		if got[i].Price != product.Price {
-			t.Errorf("expected price %v, got %v", product.Price, got[i].Price)
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("product %d: expected %+v, got %+v", i, want[i], got[i])
 		}
 	}
 }
@@ -79,7 +106,6 @@ func TestGetProducts_EmptyDatabase(t *testing.T) {
 	_, repo := setupTestRepository(t)
 
 	got, err := repo.GetProducts(context.Background())
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -90,43 +116,42 @@ func TestGetProducts_EmptyDatabase(t *testing.T) {
 }
 
 func TestGetProductByID(t *testing.T) {
-	db, repo := setupTestRepository(t)
+	queries, repo := setupTestRepository(t)
 
-	product := ProductItem{
+	id := insertTestProduct(t, queries, core.CreateProductPayload{
 		Name:     "Mechanical Keyboard",
 		Price:    99,
 		Category: "Electronics",
 		Stock:    10,
-	}
+	})
 
-	if err := db.Create(&product).Error; err != nil {
-		t.Fatalf("failed to create test product: %v", err)
-	}
-
-	got, err := repo.GetProductByID(context.Background(), product.ID)
-
+	got, err := repo.GetProductByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if got.ID != product.ID {
-		t.Errorf("expected ID %d, got %d", product.ID, got.ID)
+	if got.ID != id {
+		t.Errorf("expected ID %d, got %d", id, got.ID)
 	}
 
-	if got.Name != product.Name {
-		t.Errorf("expected name %q, got %q", product.Name, got.Name)
+	if got.Name != "Mechanical Keyboard" {
+		t.Errorf("unexpected name: %q", got.Name)
 	}
 
-	if got.Price != product.Price {
-		t.Errorf("expected price %v, got %v", product.Price, got.Price)
+	if got.Price != 99 {
+		t.Errorf("expected price 99, got %d", got.Price)
 	}
 
-	if got.Category != product.Category {
-		t.Errorf("expected category %q, got %q", product.Category, got.Category)
+	if got.Category != "Electronics" {
+		t.Errorf("unexpected category: %q", got.Category)
 	}
 
-	if got.Stock != product.Stock {
-		t.Errorf("expected stock %d, got %d", product.Stock, got.Stock)
+	if got.Stock != 10 {
+		t.Errorf("expected stock 10, got %d", got.Stock)
+	}
+
+	if got.CreatedAt.IsZero() || got.UpdatedAt.IsZero() {
+		t.Error("expected timestamps to be populated")
 	}
 }
 
@@ -135,17 +160,13 @@ func TestGetProductByID_NotFound(t *testing.T) {
 
 	_, err := repo.GetProductByID(context.Background(), 999)
 
-	if err == nil {
-		t.Fatal("expected error, got nil")
-	}
-
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Errorf("expected gorm.ErrRecordNotFound, got %v", err)
+	if !errors.Is(err, core.ErrNotFoundProduct) {
+		t.Errorf("expected ErrNotFoundProduct, got %v", err)
 	}
 }
 
 func TestCreateProduct(t *testing.T) {
-	db, repo := setupTestRepository(t)
+	queries, repo := setupTestRepository(t)
 
 	payload := core.CreateProductPayload{
 		Name:     "Mechanical Keyboard",
@@ -155,7 +176,6 @@ func TestCreateProduct(t *testing.T) {
 	}
 
 	got, err := repo.CreateProduct(context.Background(), payload)
-
 	if err != nil {
 		t.Fatalf("failed to create product: %v", err)
 	}
@@ -169,7 +189,7 @@ func TestCreateProduct(t *testing.T) {
 	}
 
 	if got.Price != payload.Price {
-		t.Errorf("expected price %v, got %v", payload.Price, got.Price)
+		t.Errorf("expected price %d, got %d", payload.Price, got.Price)
 	}
 
 	if got.Category != payload.Category {
@@ -180,9 +200,8 @@ func TestCreateProduct(t *testing.T) {
 		t.Errorf("expected stock %d, got %d", payload.Stock, got.Stock)
 	}
 
-	var stored ProductItem
-
-	if err := db.First(&stored, got.ID).Error; err != nil {
+	stored, err := queries.GetProductByID(context.Background(), got.ID)
+	if err != nil {
 		t.Fatalf("product was not persisted: %v", err)
 	}
 
@@ -192,31 +211,24 @@ func TestCreateProduct(t *testing.T) {
 }
 
 func TestDeleteProductByID(t *testing.T) {
-	db, repo := setupTestRepository(t)
+	queries, repo := setupTestRepository(t)
 
-	product := ProductItem{
+	id := insertTestProduct(t, queries, core.CreateProductPayload{
 		Name:     "Mechanical Keyboard",
 		Price:    99,
 		Category: "Electronics",
 		Stock:    10,
-	}
+	})
 
-	if err := db.Create(&product).Error; err != nil {
-		t.Fatalf("failed to create test product: %v", err)
-	}
-
-	err := repo.DeleteProductByID(context.Background(), product.ID)
-
+	err := repo.DeleteProductByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("failed to delete product: %v", err)
 	}
 
-	var stored ProductItem
+	_, err = queries.GetProductByID(context.Background(), id)
 
-	err = db.First(&stored, product.ID).Error
-
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Errorf("expected product to be deleted, got error: %v", err)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		t.Errorf("expected pgx.ErrNoRows after deletion, got %v", err)
 	}
 }
 
@@ -231,97 +243,78 @@ func TestDeleteProductByID_NotFound(t *testing.T) {
 }
 
 func TestUpdateProductByID(t *testing.T) {
-	db, repo := setupTestRepository(t)
+	queries, repo := setupTestRepository(t)
 
-	product := ProductItem{
+	id := insertTestProduct(t, queries, core.CreateProductPayload{
 		Name:     "Keyboard",
 		Price:    99,
 		Category: "Electronics",
 		Stock:    10,
-	}
+	})
 
-	if err := db.Create(&product).Error; err != nil {
-		t.Fatalf("failed to create test product: %v", err)
-	}
+	newName := "Mechanical Keyboard"
+	newPrice := int32(150)
 
-	updates := map[string]any{
-		"name":  "Mechanical Keyboard",
-		"price": 150,
+	payload := core.UpdateProductPayload{
+		Name:  &newName,
+		Price: &newPrice,
 	}
 
 	got, err := repo.UpdateProductByID(
 		context.Background(),
-		product.ID,
-		updates,
+		id,
+		payload,
 	)
-
 	if err != nil {
 		t.Fatalf("failed to update product: %v", err)
 	}
 
-	if got.ID != product.ID {
-		t.Errorf("expected ID %d, got %d", product.ID, got.ID)
+	if got.ID != id {
+		t.Errorf("expected ID %d, got %d", id, got.ID)
 	}
 
-	if got.Name != "Mechanical Keyboard" {
-		t.Errorf("expected updated name, got %q", got.Name)
+	if got.Name != newName {
+		t.Errorf("expected updated name %q, got %q", newName, got.Name)
 	}
 
-	if got.Price != 150 {
-		t.Errorf("expected updated price 150, got %v", got.Price)
+	if got.Price != newPrice {
+		t.Errorf("expected updated price %d, got %d", newPrice, got.Price)
 	}
 
-	if got.Category != product.Category {
-		t.Errorf("expected category to remain %q, got %q", product.Category, got.Category)
+	if got.Category != "Electronics" {
+		t.Errorf("expected category to remain Electronics, got %q", got.Category)
 	}
 
-	if got.Stock != product.Stock {
-		t.Errorf("expected stock to remain %d, got %d", product.Stock, got.Stock)
+	if got.Stock != 10 {
+		t.Errorf("expected stock to remain 10, got %d", got.Stock)
 	}
 
-	var stored ProductItem
-
-	if err := db.First(&stored, product.ID).Error; err != nil {
+	stored, err := queries.GetProductByID(context.Background(), id)
+	if err != nil {
 		t.Fatalf("failed to retrieve updated product: %v", err)
 	}
 
-	if stored.Name != "Mechanical Keyboard" {
-		t.Errorf("expected persisted name %q, got %q", "Mechanical Keyboard", stored.Name)
+	if stored.Name != newName || stored.Price != newPrice {
+		t.Errorf("unexpected persisted product: %+v", stored)
 	}
 }
 
 func TestUpdateProductByID_NotFound(t *testing.T) {
 	_, repo := setupTestRepository(t)
 
-	updates := map[string]any{
-		"name": "New Keyboard",
+	name := "New Keyboard"
+
+	payload := core.UpdateProductPayload{
+		Name: &name,
 	}
 
 	_, err := repo.UpdateProductByID(
 		context.Background(),
 		999,
-		updates,
+		payload,
 	)
 
 	if !errors.Is(err, core.ErrNotFoundProduct) {
 		t.Errorf("expected ErrNotFoundProduct, got %v", err)
-	}
-}
-
-func TestUpdateProductByID_EmptyUpdates(t *testing.T) {
-	_, repo := setupTestRepository(t)
-
-	_, err := repo.UpdateProductByID(
-		context.Background(),
-		1,
-		map[string]any{},
-	)
-
-	if err == nil {
-		t.Fatal("expected error for empty updates, got nil")
-	}
-
-	if err.Error() != "no fields to update" {
-		t.Errorf("expected 'no fields to update', got %q", err.Error())
 	}
 }

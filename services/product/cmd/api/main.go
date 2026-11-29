@@ -3,19 +3,22 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"log/slog"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
-	productpb "tekora/pkg/gen/product"
-	"tekora/pkg/postgres"
-	"tekora/services/product/internal/adapters/psql"
-	"tekora/services/product/internal/adapters/transport"
-	"tekora/services/product/internal/config"
-	"tekora/services/product/internal/core"
 	"time"
+
+	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
+	"github.com/WhilsoM/tekora/services/product/internal/adapters/psql"
+	"github.com/WhilsoM/tekora/services/product/internal/adapters/transport"
+	"github.com/WhilsoM/tekora/services/product/internal/config"
+	"github.com/WhilsoM/tekora/services/product/internal/core"
+	productdb "github.com/WhilsoM/tekora/services/product/internal/db"
+	productmigrations "github.com/WhilsoM/tekora/services/product/migrations"
 
 	"google.golang.org/grpc"
 )
@@ -30,59 +33,54 @@ func run() error {
 	cfg := config.MustConfig("services/product/.env")
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
-	port := ":50052"
-	listener, err := net.Listen("tcp", port) // #nosec G102 -- intentionally accessible through private Docker network
-	if err != nil {
-		logger.Error("failed to listen tcp connection", "error", err)
-		return err
-	}
-
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		8*time.Second,
-	)
-	defer cancel()
-
-	db, err := postgres.Open(ctx, cfg.DatabaseURL, postgres.PoolConfig{
-		MaxOpenConns:    cfg.MaxOpenConns,
-		MaxIdleConns:    cfg.MaxIdleConns,
-		ConnMaxLifetime: cfg.ConnMaxLifetime,
-		ConnMaxIdleTime: cfg.ConnMaxIdleTime,
-	})
-	if err != nil {
-		logger.Error("failed to open postgres connection", "error", err)
-		return err
-	}
-
-	sqlDB, err := db.DB()
-	if err != nil {
-		logger.Error("failed to get sql db for gorm", "error", err)
-		return err
-	}
-	defer func() {
-		if err := sqlDB.Close(); err != nil {
-			logger.Error("failed to close db connection", "error", err)
-		}
-	}()
-
-	logger.Info("Postgresql connected")
-
-	grpcServer := grpc.NewServer()
-
-	repo := psql.NewProductRepository(db)
-	svc := core.NewProductService(repo)
-	grpcTransport := transport.NewProductServer(svc)
-
-	productpb.RegisterProductServiceServer(grpcServer, grpcTransport)
-
-	logger.Info("product grpc server started", "port", port)
-
 	shutdownCtx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
 		syscall.SIGTERM,
 	)
 	defer stop()
+
+	startupCtx, cancel := context.WithTimeout(
+		shutdownCtx,
+		10*time.Minute,
+	)
+	defer cancel()
+
+	pool, err := psql.OpenDatabase(
+		startupCtx,
+		cfg.Postgres,
+		productmigrations.FS,
+		logger,
+	)
+	if err != nil {
+		return fmt.Errorf("initialize database: %w", err)
+	}
+	defer pool.Close()
+
+	logger.Info("PostgreSQL ready")
+
+	port := ":50052"
+
+	listener, err := net.Listen("tcp", port) // #nosec G102 -- intentionally exposed inside the private Docker network
+	if err != nil {
+		return fmt.Errorf("listen tcp: %w", err)
+	}
+	defer func() {
+		if err := listener.Close(); err != nil {
+			logger.Error("failed to close listener in product", "error", err)
+		}
+	}()
+
+	queries := productdb.New(pool)
+
+	repo := psql.NewProductRepository(queries)
+	svc := core.NewProductService(repo)
+	grpcTransport := transport.NewProductServer(svc)
+
+	grpcServer := grpc.NewServer()
+	productpb.RegisterProductServiceServer(grpcServer, grpcTransport)
+
+	logger.Info("product grpc server started", "port", port)
 
 	serveErr := make(chan error, 1)
 

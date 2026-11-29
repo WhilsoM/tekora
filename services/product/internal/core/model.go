@@ -1,20 +1,22 @@
 package core
 
-import "time"
+import (
+	"time"
+)
 
 type CreateProductPayload struct {
 	Name     string
-	Price    uint32
+	Price    int32
 	Category string
-	Stock    uint32
+	Stock    int32
 }
 
 type ProductItem struct {
 	ID        int64
 	Name      string
-	Price     uint32
+	Price     int32
 	Category  string
-	Stock     uint32
+	Stock     int32
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -22,5 +24,12 @@ type ProductItem struct {
 type ProductItemShort struct {
 	ID    int64
 	Name  string
-	Price uint32
+	Price int32
+}
+
+type UpdateProductPayload struct {
+	Name     *string
+	Price    *int32
+	Category *string
+	Stock    *int32
 }

@@ -8,7 +8,23 @@ pre-commit:
       stage_fixed: true
 
     tests:
-      run: go test ./...
+      run: |
+        set -e
+
+        for module in pkg services/*; do
+          [ -f "$module/go.mod" ] || continue
+
+          echo "Testing $module"
+          (cd "$module" && go test ./...)
+        done
 
     lint:
-      run: golangci-lint run ./...
+      run: |
+        set -e
+
+        for module in pkg services/*; do
+          [ -f "$module/go.mod" ] || continue
+
+          echo "Linting $module"
+          (cd "$module" && golangci-lint run ./...)
+        done

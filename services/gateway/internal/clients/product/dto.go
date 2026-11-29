@@ -3,8 +3,8 @@ package product
 import "time"
 
 type GetProductsRequest struct {
-	Limit  uint32
-	Offset uint32
+	Limit  int32
+	Offset int32
 }
 
 type GetProductsResponse struct {
@@ -22,9 +22,9 @@ type DeleteProductByIDResponse struct {
 
 type CreateProductRequest struct {
 	Name     string `json:"name"`
-	Price    uint32 `json:"price"`
+	Price    int32  `json:"price"`
 	Category string `json:"category"`
-	Stock    uint32 `json:"stock"`
+	Stock    int32  `json:"stock"`
 }
 
 type CreateProductResponse struct {
@@ -33,9 +33,9 @@ type CreateProductResponse struct {
 
 type UpdateProductByIDRequest struct {
 	Name     *string `json:"name"`
-	Price    *uint32 `json:"price"`
+	Price    *int32  `json:"price"`
 	Category *string `json:"category"`
-	Stock    *uint32 `json:"stock"`
+	Stock    *int32  `json:"stock"`
 }
 
 type UpdateProductByIDResponse struct {
@@ -45,9 +45,9 @@ type UpdateProductByIDResponse struct {
 type ProductItem struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
-	Price     uint32    `json:"price"`
+	Price     int32     `json:"price"`
 	Category  string    `json:"category"`
-	Stock     uint32    `json:"stock"`
+	Stock     int32     `json:"stock"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -55,5 +55,5 @@ type ProductItem struct {
 type ProductItemShort struct {
 	ID    int64  `json:"id"`
 	Name  string `json:"name"`
-	Price uint32 `json:"price"`
+	Price int32  `json:"price"`
 }

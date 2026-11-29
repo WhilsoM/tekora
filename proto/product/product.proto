@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package product;
 
-option go_package = "tekora/pkg/gen/product;productpb";
+option go_package = "github.com/WhilsoM/tekora/pkg/gen/product;productpb";
 
 import "google/protobuf/timestamp.proto";
 
@@ -17,9 +17,9 @@ service ProductService {
 message ProductItem {
     int64 id = 1;
     string name = 2;
-    uint32 price = 3;
+    int32 price = 3;
     string category = 4;
-    uint32 stock = 5;
+    int32 stock = 5;
     google.protobuf.Timestamp created_at = 6;
     google.protobuf.Timestamp updated_at = 7;
 }
@@ -27,12 +27,12 @@ message ProductItem {
 message ProductItemShort {
     int64 id = 1;
     string name = 2;
-    uint32 price = 3;
+    int32 price = 3;
 }
 
 message GetProductsRequest {
-    uint32 limit = 1;
-    uint32 offset = 2;
+    int32 limit = 1;
+    int32 offset = 2;
 }
 
 message GetProductsResponse {
@@ -58,9 +58,9 @@ message DeleteProductByIDResponse {
 
 message CreateProductRequest {
     string name = 1;
-    uint32 price = 2;
+    int32 price = 2;
     string category = 3;
-    uint32 stock = 4;
+    int32 stock = 4;
 }
 
 message CreateProductResponse {
@@ -70,9 +70,9 @@ message CreateProductResponse {
 message UpdateProductByIDRequest {
     int64 id = 1;
     optional string name = 2;
-    optional uint32 price = 3;
+    optional int32 price = 3;
     optional string category = 4;
-    optional uint32 stock = 5;
+    optional int32 stock = 5;
 }
 
 message UpdateProductByIDResponse {

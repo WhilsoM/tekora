@@ -3,21 +3,31 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"log/slog"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
-	userpb "tekora/pkg/gen/user"
-	"tekora/pkg/postgres"
-	"tekora/services/user/internal/adapters/psql"
-	"tekora/services/user/internal/adapters/transport"
-	"tekora/services/user/internal/config"
-	"tekora/services/user/internal/core"
 	"time"
 
+	userpb "github.com/WhilsoM/tekora/pkg/gen/user"
+	"github.com/WhilsoM/tekora/services/user/internal/adapters/psql"
+	"github.com/WhilsoM/tekora/services/user/internal/adapters/transport"
+	"github.com/WhilsoM/tekora/services/user/internal/config"
+	"github.com/WhilsoM/tekora/services/user/internal/core"
+	userdb "github.com/WhilsoM/tekora/services/user/internal/db"
+	usermigrations "github.com/WhilsoM/tekora/services/user/migrations"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
+)
+
+const (
+	grpcAddress             = ":50051"
+	startupTimeout          = 2 * time.Minute
+	gracefulShutdownTimeout = 20 * time.Second
 )
 
 func main() {
@@ -27,54 +37,8 @@ func main() {
 }
 
 func run() error {
-	cfg := config.MustConfig("services/user/.env")
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-
-	listener, err := net.Listen("tcp", ":50051") // #nosec G102 -- intentionally accessible through private Docker network
-	if err != nil {
-		logger.Error("failed to listen tcp connection", "error", err)
-		return err
-	}
-
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		8*time.Second,
-	)
-	defer cancel()
-
-	db, err := postgres.Open(ctx, cfg.DatabaseURL, postgres.PoolConfig{
-		MaxOpenConns:    cfg.MaxOpenConns,
-		MaxIdleConns:    cfg.MaxIdleConns,
-		ConnMaxLifetime: cfg.ConnMaxLifetime,
-		ConnMaxIdleTime: cfg.ConnMaxIdleTime,
-	})
-	if err != nil {
-		logger.Error("failed to connect postgresql", "error", err)
-		return err
-	}
-
-	sqlDB, err := db.DB()
-	if err != nil {
-		logger.Error("failed to take db for gorm", "error", err)
-		return err
-	}
-	defer func() {
-		if err := sqlDB.Close(); err != nil {
-			logger.Error("failed to close db connection", "error", err)
-		}
-	}()
-
-	logger.Info("Postgresql connected")
-
-	grpcServer := grpc.NewServer()
-
-	repo := psql.NewUserRepository(db)
-	svc := core.NewUserService(repo)
-	grpcTransport := transport.NewUserServer(svc)
-
-	userpb.RegisterUserServiceServer(grpcServer, grpcTransport)
-
-	logger.Info("user grpc server started on :50051")
+	cfg := config.MustConfig("services/user/.env")
 
 	shutdownCtx, stop := signal.NotifyContext(
 		context.Background(),
@@ -82,6 +46,26 @@ func run() error {
 		syscall.SIGTERM,
 	)
 	defer stop()
+
+	pool, err := initializeDatabase(shutdownCtx, cfg, logger)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	listener, err := net.Listen("tcp", grpcAddress) // #nosec G102 -- intentionally exposed inside the private Docker network
+	if err != nil {
+		return fmt.Errorf("listen grpc: %w", err)
+	}
+	defer func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			logger.Error("failed to close grpc listener", "error", err)
+		}
+	}()
+
+	grpcServer := newGRPCServer(pool)
+
+	logger.Info("user grpc server started", "address", grpcAddress)
 
 	serveErr := make(chan error, 1)
 
@@ -92,32 +76,78 @@ func run() error {
 	select {
 	case err := <-serveErr:
 		if err != nil && !errors.Is(err, grpc.ErrServerStopped) {
-			return err
+			return fmt.Errorf("serve grpc: %w", err)
 		}
 
 	case <-shutdownCtx.Done():
 		logger.Info("shutdown signal received")
-	}
-
-	logger.Info("graceful shutdown started")
-
-	shutdownDone := make(chan struct{})
-
-	go func() {
-		grpcServer.GracefulStop()
-		close(shutdownDone)
-	}()
-
-	select {
-	case <-shutdownDone:
-		logger.Info("grpc server stopped gracefully")
-
-	case <-time.After(20 * time.Second):
-		logger.Warn("graceful shutdown timeout, forcing stop")
-
-		grpcServer.Stop()
-		<-shutdownDone
+		gracefulShutdown(grpcServer, logger)
 	}
 
 	return nil
+}
+
+func initializeDatabase(
+	parent context.Context,
+	cfg *config.Config,
+	logger *slog.Logger,
+) (*pgxpool.Pool, error) {
+	ctx, cancel := context.WithTimeout(parent, startupTimeout)
+	defer cancel()
+
+	pool, err := psql.OpenDatabase(
+		ctx,
+		cfg.Postgres,
+		usermigrations.FS,
+		logger,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("initialize user database: %w", err)
+	}
+
+	logger.Info("user database initialized")
+
+	return pool, nil
+}
+
+func newGRPCServer(pool *pgxpool.Pool) *grpc.Server {
+	queries := userdb.New(pool)
+
+	repo := psql.NewUserRepository(queries)
+	svc := core.NewUserService(repo)
+	handler := transport.NewUserServer(svc)
+
+	server := grpc.NewServer()
+
+	userpb.RegisterUserServiceServer(server, handler)
+
+	return server
+}
+
+func gracefulShutdown(
+	server *grpc.Server,
+	logger *slog.Logger,
+) {
+	done := make(chan struct{})
+
+	go func() {
+		server.GracefulStop()
+		close(done)
+	}()
+
+	timer := time.NewTimer(gracefulShutdownTimeout)
+	defer timer.Stop()
+
+	select {
+	case <-done:
+		logger.Info("grpc server stopped gracefully")
+
+	case <-timer.C:
+		logger.Warn("graceful shutdown timeout, forcing stop")
+
+		server.Stop()
+		<-done
+
+		logger.Info("grpc server stopped forcefully")
+	}
 }

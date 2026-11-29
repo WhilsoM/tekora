@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package order;
 
-option go_package = "tekora/pkg/gen/order;orderpb";
+option go_package = "github.com/WhilsoM/tekora/pkg/gen/order;orderpb";
 
 import "google/protobuf/timestamp.proto";
 

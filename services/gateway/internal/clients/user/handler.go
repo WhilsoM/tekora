@@ -5,11 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	userpb "tekora/pkg/gen/user"
-	"tekora/services/gateway/internal/httpjson"
-	"tekora/services/gateway/internal/myjwt"
-	"tekora/services/gateway/internal/mymiddlewares"
 	"time"
+
+	userpb "github.com/WhilsoM/tekora/pkg/gen/user"
+	"github.com/WhilsoM/tekora/services/gateway/internal/httpjson"
+	"github.com/WhilsoM/tekora/services/gateway/internal/myjwt"
+	"github.com/WhilsoM/tekora/services/gateway/internal/mymiddlewares"
 
 	"github.com/go-chi/chi/v5"
 )
