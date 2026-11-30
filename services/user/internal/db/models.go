@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-type User struct {
+type UsersUser struct {
 	ID          int64
 	PhoneNumber string
 	FullName    string

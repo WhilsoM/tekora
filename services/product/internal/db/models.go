@@ -6,9 +6,11 @@ package productdb
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Product struct {
+type ProductProduct struct {
 	ID        int64
 	Name      string
 	Price     int32
@@ -16,4 +18,15 @@ type Product struct {
 	Stock     int32
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type ProductProductImage struct {
+	ID               pgtype.UUID
+	ProductID        int64
+	ObjectKey        string
+	OriginalFilename *string
+	ContentType      *string
+	Size             *int64
+	UploadedBy       pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
 }

@@ -51,6 +51,7 @@ func run() error {
 		cfg.Postgres,
 		productmigrations.FS,
 		logger,
+		cfg.Postgres.DBSchema,
 	)
 	if err != nil {
 		return fmt.Errorf("initialize database: %w", err)

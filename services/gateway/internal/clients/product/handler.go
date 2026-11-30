@@ -37,93 +37,6 @@ func (h *ProductClient) InitProductHandlers(r chi.Router) {
 	})
 }
 
-func (h *ProductClient) handleGRPCError(
-	w http.ResponseWriter,
-	operation string,
-	err error,
-) {
-	slog.Error("product service request failed",
-		"operation", operation,
-		"error", err,
-	)
-
-	httpStatus := http.StatusBadGateway
-	errorCode := "product_service_unavailable"
-	message := "product service is unavailable"
-
-	switch status.Code(err) {
-	case codes.InvalidArgument:
-		httpStatus = http.StatusBadRequest
-		errorCode = "invalid_argument"
-		message = "invalid request"
-
-	case codes.NotFound:
-		httpStatus = http.StatusNotFound
-		errorCode = "product_not_found"
-		message = "product not found"
-
-	case codes.AlreadyExists:
-		httpStatus = http.StatusConflict
-		errorCode = "product_already_exists"
-		message = "product already exists"
-
-	case codes.Unauthenticated:
-		httpStatus = http.StatusUnauthorized
-		errorCode = "unauthenticated"
-		message = "authentication required"
-
-	case codes.PermissionDenied:
-		httpStatus = http.StatusForbidden
-		errorCode = "permission_denied"
-		message = "permission denied"
-
-	case codes.DeadlineExceeded:
-		httpStatus = http.StatusGatewayTimeout
-		errorCode = "request_timeout"
-		message = "product service request timeout"
-	}
-
-	httpjson.WriteJSONError(w, httpStatus, errorCode, message)
-}
-
-func parseProductID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-
-	if err != nil || id == 0 {
-		httpjson.WriteJSONError(
-			w,
-			http.StatusBadRequest,
-			"invalid_product_id",
-			"invalid product ID",
-		)
-		return 0, false
-	}
-
-	return id, true
-}
-
-func toProductItem(item *productpb.ProductItem) ProductItem {
-	var createdAt, updatedAt time.Time
-
-	if item.GetCreatedAt() != nil {
-		createdAt = item.GetCreatedAt().AsTime()
-	}
-
-	if item.GetUpdatedAt() != nil {
-		updatedAt = item.GetUpdatedAt().AsTime()
-	}
-
-	return ProductItem{
-		ID:        item.GetId(),
-		Name:      item.GetName(),
-		Price:     item.GetPrice(),
-		Category:  item.GetCategory(),
-		Stock:     item.GetStock(),
-		CreatedAt: createdAt,
-		UpdatedAt: updatedAt,
-	}
-}
-
 func (h *ProductClient) GetProducts(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -393,5 +306,92 @@ func (h *ProductClient) UpdateProductByID(
 
 	if err := httpjson.MyJSONResponse(w, http.StatusOK, res); err != nil {
 		slog.Error("failed to encode update product response", "error", err)
+	}
+}
+
+func (h *ProductClient) handleGRPCError(
+	w http.ResponseWriter,
+	operation string,
+	err error,
+) {
+	slog.Error("product service request failed",
+		"operation", operation,
+		"error", err,
+	)
+
+	httpStatus := http.StatusBadGateway
+	errorCode := "product_service_unavailable"
+	message := "product service is unavailable"
+
+	switch status.Code(err) {
+	case codes.InvalidArgument:
+		httpStatus = http.StatusBadRequest
+		errorCode = "invalid_argument"
+		message = "invalid request"
+
+	case codes.NotFound:
+		httpStatus = http.StatusNotFound
+		errorCode = "product_not_found"
+		message = "product not found"
+
+	case codes.AlreadyExists:
+		httpStatus = http.StatusConflict
+		errorCode = "product_already_exists"
+		message = "product already exists"
+
+	case codes.Unauthenticated:
+		httpStatus = http.StatusUnauthorized
+		errorCode = "unauthenticated"
+		message = "authentication required"
+
+	case codes.PermissionDenied:
+		httpStatus = http.StatusForbidden
+		errorCode = "permission_denied"
+		message = "permission denied"
+
+	case codes.DeadlineExceeded:
+		httpStatus = http.StatusGatewayTimeout
+		errorCode = "request_timeout"
+		message = "product service request timeout"
+	}
+
+	httpjson.WriteJSONError(w, httpStatus, errorCode, message)
+}
+
+func parseProductID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+
+	if err != nil || id == 0 {
+		httpjson.WriteJSONError(
+			w,
+			http.StatusBadRequest,
+			"invalid_product_id",
+			"invalid product ID",
+		)
+		return 0, false
+	}
+
+	return id, true
+}
+
+func toProductItem(item *productpb.ProductItem) ProductItem {
+	var createdAt, updatedAt time.Time
+
+	if item.GetCreatedAt() != nil {
+		createdAt = item.GetCreatedAt().AsTime()
+	}
+
+	if item.GetUpdatedAt() != nil {
+		updatedAt = item.GetUpdatedAt().AsTime()
+	}
+
+	return ProductItem{
+		ID:        item.GetId(),
+		Name:      item.GetName(),
+		Price:     item.GetPrice(),
+		Category:  item.GetCategory(),
+		Stock:     item.GetStock(),
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
 	}
 }

@@ -10,7 +10,7 @@ import (
 )
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (
+INSERT INTO product.products (
     name,
     price,
     category,
@@ -34,14 +34,14 @@ type CreateProductParams struct {
 	Stock    int32
 }
 
-func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
+func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (ProductProduct, error) {
 	row := q.db.QueryRow(ctx, createProduct,
 		arg.Name,
 		arg.Price,
 		arg.Category,
 		arg.Stock,
 	)
-	var i Product
+	var i ProductProduct
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -55,7 +55,7 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 }
 
 const deleteProductByID = `-- name: DeleteProductByID :execrows
-DELETE FROM products
+DELETE FROM product.products
 WHERE id = $1
 `
 
@@ -76,13 +76,13 @@ SELECT
     stock,
     created_at,
     updated_at
-FROM products
+FROM product.products
 WHERE id = $1
 `
 
-func (q *Queries) GetProductByID(ctx context.Context, id int64) (Product, error) {
+func (q *Queries) GetProductByID(ctx context.Context, id int64) (ProductProduct, error) {
 	row := q.db.QueryRow(ctx, getProductByID, id)
-	var i Product
+	var i ProductProduct
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -97,7 +97,7 @@ func (q *Queries) GetProductByID(ctx context.Context, id int64) (Product, error)
 
 const getProducts = `-- name: GetProducts :many
 SELECT id, name, price
-FROM products
+FROM product.products
 ORDER BY id DESC
 `
 
@@ -128,7 +128,7 @@ func (q *Queries) GetProducts(ctx context.Context) ([]GetProductsRow, error) {
 }
 
 const updateProductByID = `-- name: UpdateProductByID :one
-UPDATE products
+UPDATE product.products
 SET
     name = COALESCE($1::varchar, name),
     price = COALESCE($2::integer, price),
@@ -154,7 +154,7 @@ type UpdateProductByIDParams struct {
 	ID       int64
 }
 
-func (q *Queries) UpdateProductByID(ctx context.Context, arg UpdateProductByIDParams) (Product, error) {
+func (q *Queries) UpdateProductByID(ctx context.Context, arg UpdateProductByIDParams) (ProductProduct, error) {
 	row := q.db.QueryRow(ctx, updateProductByID,
 		arg.Name,
 		arg.Price,
@@ -162,7 +162,7 @@ func (q *Queries) UpdateProductByID(ctx context.Context, arg UpdateProductByIDPa
 		arg.Stock,
 		arg.ID,
 	)
-	var i Product
+	var i ProductProduct
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

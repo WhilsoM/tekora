@@ -5,7 +5,7 @@ SELECT
     full_name,
     address,
     created_at
-FROM users
+FROM users.users
 WHERE phone_number = $1;
 
 
@@ -16,12 +16,12 @@ SELECT
     full_name,
     address,
     created_at
-FROM users
+FROM users.users
 WHERE id = $1;
 
 
 -- name: CreateUser :one
-INSERT INTO users (
+INSERT INTO users.users (
     phone_number,
     full_name
 )
@@ -35,7 +35,7 @@ RETURNING
 
 
 -- name: UpdateUserByID :one
-UPDATE users
+UPDATE users.users
 SET
     phone_number = COALESCE(sqlc.narg('phone_number')::varchar, phone_number),
     full_name = COALESCE(sqlc.narg('full_name')::varchar, full_name),
@@ -50,5 +50,5 @@ RETURNING
 
 
 -- name: DeleteUser :execrows
-DELETE FROM users
+DELETE FROM users.users
 WHERE id = $1;
