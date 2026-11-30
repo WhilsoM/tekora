@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/WhilsoM/tekora/services/gateway/internal/httpjson"
 	"github.com/WhilsoM/tekora/services/gateway/internal/myjwt"
 )
 
