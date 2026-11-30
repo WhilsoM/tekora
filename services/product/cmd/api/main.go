@@ -80,7 +80,7 @@ func run() error {
 	grpcServer := grpc.NewServer()
 	productpb.RegisterProductServiceServer(grpcServer, grpcTransport)
 
-	logger.Info("product grpc server started", "port", port)
+	logger.Info("product grpc server started", "addr", cfg.GrpcAddr)
 
 	serveErr := make(chan error, 1)
 
