@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log/slog"
 
+	"github.com/WhilsoM/tekora/pkg/migration"
 	"github.com/WhilsoM/tekora/services/product/internal/config"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -15,13 +16,14 @@ func OpenDatabase(
 	cfg config.PostgresConfig,
 	migrationFS fs.FS,
 	logger *slog.Logger,
+	schema string,
 ) (*pgxpool.Pool, error) {
 	pool, err := OpenPool(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := RunMigrations(ctx, pool, migrationFS, logger); err != nil {
+	if err := migration.RunMigrations(ctx, pool, migrationFS, logger, schema); err != nil {
 		pool.Close()
 
 		return nil, fmt.Errorf("initialize database: %w", err)

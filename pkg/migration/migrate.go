@@ -1,4 +1,4 @@
-package psql
+package migration
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -13,11 +14,22 @@ import (
 	"github.com/pressly/goose/v3/lock"
 )
 
+var schemaNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+func validateSchemaName(schema string) error {
+	if !schemaNamePattern.MatchString(schema) {
+		return fmt.Errorf("invalid schema name: %q", schema)
+	}
+
+	return nil
+}
+
 func RunMigrations(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 	migrationFS fs.FS,
 	logger *slog.Logger,
+	schema string,
 ) (retErr error) {
 	if pool == nil {
 		return errors.New("postgres pool is nil")
@@ -31,12 +43,24 @@ func RunMigrations(
 		logger = slog.Default()
 	}
 
+	if err := validateSchemaName(schema); err != nil {
+		return err
+	}
+
 	migrationDB := stdlib.OpenDBFromPool(pool)
+
+	if _, err := migrationDB.ExecContext(
+		ctx,
+		"CREATE SCHEMA IF NOT EXISTS "+schema,
+	); err != nil {
+		_ = migrationDB.Close()
+		return fmt.Errorf("create schema %s: %w", schema, err)
+	}
 
 	locker, err := lock.NewPostgresSessionLocker()
 	if err != nil {
 		_ = migrationDB.Close()
-		return fmt.Errorf("create migration locker: %w", err)
+		return fmt.Errorf("create postgres migration locker: %w", err)
 	}
 
 	provider, err := goose.NewProvider(
@@ -44,7 +68,7 @@ func RunMigrations(
 		migrationDB,
 		migrationFS,
 		goose.WithSessionLocker(locker),
-		goose.WithTableName("user_goose_db_version"),
+		goose.WithTableName(schema+".goose_db_version"),
 		goose.WithSlog(logger),
 	)
 	if err != nil {
@@ -63,11 +87,11 @@ func RunMigrations(
 
 	results, err := provider.Up(ctx)
 	if err != nil {
-		return fmt.Errorf("apply user migrations: %w", err)
+		return fmt.Errorf("apply postgres migrations: %w", err)
 	}
 
 	logger.Info(
-		"user migrations completed",
+		"database migrations completed",
 		"applied", len(results),
 	)
 

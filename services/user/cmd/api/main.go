@@ -25,7 +25,6 @@ import (
 )
 
 const (
-	grpcAddress             = ":50051"
 	startupTimeout          = 2 * time.Minute
 	gracefulShutdownTimeout = 20 * time.Second
 )
@@ -47,13 +46,13 @@ func run() error {
 	)
 	defer stop()
 
-	pool, err := initializeDatabase(shutdownCtx, cfg, logger)
+	pool, err := initializeDatabase(shutdownCtx, cfg, logger, cfg.Postgres.DBSchema)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
-	listener, err := net.Listen("tcp", grpcAddress) // #nosec G102 -- intentionally exposed inside the private Docker network
+	listener, err := net.Listen("tcp", cfg.GrpcAddr) // #nosec G102 -- intentionally exposed inside the private Docker network
 	if err != nil {
 		return fmt.Errorf("listen grpc: %w", err)
 	}
@@ -65,7 +64,7 @@ func run() error {
 
 	grpcServer := newGRPCServer(pool)
 
-	logger.Info("user grpc server started", "address", grpcAddress)
+	logger.Info("user grpc server started", "address", cfg.GrpcAddr)
 
 	serveErr := make(chan error, 1)
 
@@ -91,6 +90,7 @@ func initializeDatabase(
 	parent context.Context,
 	cfg *config.Config,
 	logger *slog.Logger,
+	schema string,
 ) (*pgxpool.Pool, error) {
 	ctx, cancel := context.WithTimeout(parent, startupTimeout)
 	defer cancel()
@@ -100,6 +100,7 @@ func initializeDatabase(
 		cfg.Postgres,
 		usermigrations.FS,
 		logger,
+		schema,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize user database: %w", err)

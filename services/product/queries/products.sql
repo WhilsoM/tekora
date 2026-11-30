@@ -1,6 +1,6 @@
 -- name: GetProducts :many
 SELECT id, name, price
-FROM products
+FROM product.products
 ORDER BY id DESC;
 
 
@@ -13,17 +13,17 @@ SELECT
     stock,
     created_at,
     updated_at
-FROM products
+FROM product.products
 WHERE id = $1;
 
 
 -- name: DeleteProductByID :execrows
-DELETE FROM products
+DELETE FROM product.products
 WHERE id = $1;
 
 
 -- name: CreateProduct :one
-INSERT INTO products (
+INSERT INTO product.products (
     name,
     price,
     category,
@@ -41,7 +41,7 @@ RETURNING
 
 
 -- name: UpdateProductByID :one
-UPDATE products
+UPDATE product.products
 SET
     name = COALESCE(sqlc.narg('name')::varchar, name),
     price = COALESCE(sqlc.narg('price')::integer, price),

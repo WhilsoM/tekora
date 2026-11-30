@@ -1,17 +1,41 @@
-FROM golang:1.27 AS builder
+
+FROM golang:1.27.2 AS builder
+
 WORKDIR /app
 
-COPY go.mod go.sum ./
+ENV GOWORK=off
+
+COPY pkg/go.mod pkg/go.sum ./pkg/
+
+COPY services/user/go.mod services/user/go.sum ./services/user/
+
+WORKDIR /app/services/user
+
 RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build \
+
+WORKDIR /app
+
+COPY pkg/ ./pkg/
+COPY services/user/ ./services/user/
+
+WORKDIR /app/services/user
+
+RUN CGO_ENABLED=0 GOOS=linux \
+    go build \
     -trimpath \
     -ldflags="-s -w" \
-    -o /app/main \
-    ./services/user/cmd/api
+    -o /app/user \
+    ./cmd/api
+
 
 FROM alpine:latest
+
 RUN apk --no-cache add ca-certificates
-WORKDIR /root/
-COPY --from=builder /app/main .
-CMD ["./main"]
+
+WORKDIR /app
+
+COPY --from=builder /app/user ./user
+
+EXPOSE 50052
+
+CMD ["./user"]

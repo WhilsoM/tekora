@@ -10,7 +10,7 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (
+INSERT INTO users.users (
     phone_number,
     full_name
 )
@@ -28,9 +28,9 @@ type CreateUserParams struct {
 	FullName    string
 }
 
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (UsersUser, error) {
 	row := q.db.QueryRow(ctx, createUser, arg.PhoneNumber, arg.FullName)
-	var i User
+	var i UsersUser
 	err := row.Scan(
 		&i.ID,
 		&i.PhoneNumber,
@@ -42,7 +42,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 }
 
 const deleteUser = `-- name: DeleteUser :execrows
-DELETE FROM users
+DELETE FROM users.users
 WHERE id = $1
 `
 
@@ -61,13 +61,13 @@ SELECT
     full_name,
     address,
     created_at
-FROM users
+FROM users.users
 WHERE id = $1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
+func (q *Queries) GetUserByID(ctx context.Context, id int64) (UsersUser, error) {
 	row := q.db.QueryRow(ctx, getUserByID, id)
-	var i User
+	var i UsersUser
 	err := row.Scan(
 		&i.ID,
 		&i.PhoneNumber,
@@ -85,13 +85,13 @@ SELECT
     full_name,
     address,
     created_at
-FROM users
+FROM users.users
 WHERE phone_number = $1
 `
 
-func (q *Queries) GetUserByPhone(ctx context.Context, phoneNumber string) (User, error) {
+func (q *Queries) GetUserByPhone(ctx context.Context, phoneNumber string) (UsersUser, error) {
 	row := q.db.QueryRow(ctx, getUserByPhone, phoneNumber)
-	var i User
+	var i UsersUser
 	err := row.Scan(
 		&i.ID,
 		&i.PhoneNumber,
@@ -103,7 +103,7 @@ func (q *Queries) GetUserByPhone(ctx context.Context, phoneNumber string) (User,
 }
 
 const updateUserByID = `-- name: UpdateUserByID :one
-UPDATE users
+UPDATE users.users
 SET
     phone_number = COALESCE($1::varchar, phone_number),
     full_name = COALESCE($2::varchar, full_name),
@@ -124,14 +124,14 @@ type UpdateUserByIDParams struct {
 	ID          int64
 }
 
-func (q *Queries) UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (User, error) {
+func (q *Queries) UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (UsersUser, error) {
 	row := q.db.QueryRow(ctx, updateUserByID,
 		arg.PhoneNumber,
 		arg.FullName,
 		arg.Address,
 		arg.ID,
 	)
-	var i User
+	var i UsersUser
 	err := row.Scan(
 		&i.ID,
 		&i.PhoneNumber,

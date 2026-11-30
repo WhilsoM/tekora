@@ -9,11 +9,11 @@ import (
 )
 
 type Querier interface {
-	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (UsersUser, error)
 	DeleteUser(ctx context.Context, id int64) (int64, error)
-	GetUserByID(ctx context.Context, id int64) (User, error)
-	GetUserByPhone(ctx context.Context, phoneNumber string) (User, error)
-	UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (User, error)
+	GetUserByID(ctx context.Context, id int64) (UsersUser, error)
+	GetUserByPhone(ctx context.Context, phoneNumber string) (UsersUser, error)
+	UpdateUserByID(ctx context.Context, arg UpdateUserByIDParams) (UsersUser, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -12,12 +12,14 @@ import (
 
 type Config struct {
 	GrpcAddr string `env:"GRPC_ADDR" envDefault:":50052"`
+
 	Postgres PostgresConfig
 }
 
 type PostgresConfig struct {
 	URL string `env:"DATABASE_URL,required,notEmpty"`
 
+	DBSchema          string        `env:"DB_SCHEMA,required"`
 	MaxConns          int32         `env:"DB_MAX_CONNS" envDefault:"10"`
 	MinIdleConns      int32         `env:"DB_MIN_IDLE_CONNS" envDefault:"0"`
 	MaxConnLifetime   time.Duration `env:"DB_CONN_MAX_LIFETIME" envDefault:"1h"`
