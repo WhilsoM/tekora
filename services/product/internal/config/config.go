@@ -11,6 +11,7 @@ import (
 )
 
 type Config struct {
+	GrpcAddr string `env:"GRPC_ADDR" envDefault:":50052"`
 	Postgres PostgresConfig
 }
 

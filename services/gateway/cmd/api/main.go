@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
 	userpb "github.com/WhilsoM/tekora/pkg/gen/user"
+	grpcconn "github.com/WhilsoM/tekora/services/gateway/internal/clients/grpc_conn"
 	"github.com/WhilsoM/tekora/services/gateway/internal/clients/product"
 	"github.com/WhilsoM/tekora/services/gateway/internal/clients/user"
+	"github.com/WhilsoM/tekora/services/gateway/internal/config"
+	"github.com/WhilsoM/tekora/services/gateway/internal/myjwt"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
