@@ -2,20 +2,21 @@ package core
 
 import "time"
 
+type CreateUserPayload struct {
+	PhoneNumber string
+	FullName    string
+}
+
+type UpdateUserPayload struct {
+	PhoneNumber *string
+	FullName    *string
+	Address     *string
+}
+
 type User struct {
 	ID          int64
-	FullName    string
 	PhoneNumber string
-	Address     string
+	FullName    string
+	Address     *string
 	CreatedAt   time.Time
-}
-
-type CreateUserPayload struct {
-	FullName    string
-	PhoneNumber string
-}
-
-type LoginUserPayload struct {
-	FullName    string
-	PhoneNumber string
 }

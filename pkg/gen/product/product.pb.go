@@ -26,9 +26,9 @@ type ProductItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Price         uint32                 `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	Price         int32                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
 	Category      string                 `protobuf:"bytes,4,opt,name=category,proto3" json:"category,omitempty"`
-	Stock         uint32                 `protobuf:"varint,5,opt,name=stock,proto3" json:"stock,omitempty"`
+	Stock         int32                  `protobuf:"varint,5,opt,name=stock,proto3" json:"stock,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -79,7 +79,7 @@ func (x *ProductItem) GetName() string {
 	return ""
 }
 
-func (x *ProductItem) GetPrice() uint32 {
+func (x *ProductItem) GetPrice() int32 {
 	if x != nil {
 		return x.Price
 	}
@@ -93,7 +93,7 @@ func (x *ProductItem) GetCategory() string {
 	return ""
 }
 
-func (x *ProductItem) GetStock() uint32 {
+func (x *ProductItem) GetStock() int32 {
 	if x != nil {
 		return x.Stock
 	}
@@ -118,7 +118,7 @@ type ProductItemShort struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Price         uint32                 `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
+	Price         int32                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -167,7 +167,7 @@ func (x *ProductItemShort) GetName() string {
 	return ""
 }
 
-func (x *ProductItemShort) GetPrice() uint32 {
+func (x *ProductItemShort) GetPrice() int32 {
 	if x != nil {
 		return x.Price
 	}
@@ -176,8 +176,8 @@ func (x *ProductItemShort) GetPrice() uint32 {
 
 type GetProductsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Limit         uint32                 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
-	Offset        uint32                 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -212,14 +212,14 @@ func (*GetProductsRequest) Descriptor() ([]byte, []int) {
 	return file_product_product_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *GetProductsRequest) GetLimit() uint32 {
+func (x *GetProductsRequest) GetLimit() int32 {
 	if x != nil {
 		return x.Limit
 	}
 	return 0
 }
 
-func (x *GetProductsRequest) GetOffset() uint32 {
+func (x *GetProductsRequest) GetOffset() int32 {
 	if x != nil {
 		return x.Offset
 	}
@@ -457,9 +457,9 @@ func (x *DeleteProductByIDResponse) GetIsSuccess() bool {
 type CreateProductRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Price         uint32                 `protobuf:"varint,2,opt,name=price,proto3" json:"price,omitempty"`
+	Price         int32                  `protobuf:"varint,2,opt,name=price,proto3" json:"price,omitempty"`
 	Category      string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"`
-	Stock         uint32                 `protobuf:"varint,4,opt,name=stock,proto3" json:"stock,omitempty"`
+	Stock         int32                  `protobuf:"varint,4,opt,name=stock,proto3" json:"stock,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -501,7 +501,7 @@ func (x *CreateProductRequest) GetName() string {
 	return ""
 }
 
-func (x *CreateProductRequest) GetPrice() uint32 {
+func (x *CreateProductRequest) GetPrice() int32 {
 	if x != nil {
 		return x.Price
 	}
@@ -515,7 +515,7 @@ func (x *CreateProductRequest) GetCategory() string {
 	return ""
 }
 
-func (x *CreateProductRequest) GetStock() uint32 {
+func (x *CreateProductRequest) GetStock() int32 {
 	if x != nil {
 		return x.Stock
 	}
@@ -570,9 +570,9 @@ type UpdateProductByIDRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Price         *uint32                `protobuf:"varint,3,opt,name=price,proto3,oneof" json:"price,omitempty"`
+	Price         *int32                 `protobuf:"varint,3,opt,name=price,proto3,oneof" json:"price,omitempty"`
 	Category      *string                `protobuf:"bytes,4,opt,name=category,proto3,oneof" json:"category,omitempty"`
-	Stock         *uint32                `protobuf:"varint,5,opt,name=stock,proto3,oneof" json:"stock,omitempty"`
+	Stock         *int32                 `protobuf:"varint,5,opt,name=stock,proto3,oneof" json:"stock,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -621,7 +621,7 @@ func (x *UpdateProductByIDRequest) GetName() string {
 	return ""
 }
 
-func (x *UpdateProductByIDRequest) GetPrice() uint32 {
+func (x *UpdateProductByIDRequest) GetPrice() int32 {
 	if x != nil && x.Price != nil {
 		return *x.Price
 	}
@@ -635,7 +635,7 @@ func (x *UpdateProductByIDRequest) GetCategory() string {
 	return ""
 }
 
-func (x *UpdateProductByIDRequest) GetStock() uint32 {
+func (x *UpdateProductByIDRequest) GetStock() int32 {
 	if x != nil && x.Stock != nil {
 		return *x.Stock
 	}
@@ -694,9 +694,9 @@ const file_product_product_proto_rawDesc = "" +
 	"\vProductItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05price\x18\x03 \x01(\rR\x05price\x12\x1a\n" +
+	"\x05price\x18\x03 \x01(\x05R\x05price\x12\x1a\n" +
 	"\bcategory\x18\x04 \x01(\tR\bcategory\x12\x14\n" +
-	"\x05stock\x18\x05 \x01(\rR\x05stock\x129\n" +
+	"\x05stock\x18\x05 \x01(\x05R\x05stock\x129\n" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
@@ -704,10 +704,10 @@ const file_product_product_proto_rawDesc = "" +
 	"\x10ProductItemShort\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05price\x18\x03 \x01(\rR\x05price\"B\n" +
+	"\x05price\x18\x03 \x01(\x05R\x05price\"B\n" +
 	"\x12GetProductsRequest\x12\x14\n" +
-	"\x05limit\x18\x01 \x01(\rR\x05limit\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\rR\x06offset\"F\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"F\n" +
 	"\x13GetProductsResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.product.ProductItemShortR\x05items\"'\n" +
 	"\x15GetProductByIDRequest\x12\x0e\n" +
@@ -722,17 +722,17 @@ const file_product_product_proto_rawDesc = "" +
 	"is_success\x18\x02 \x01(\bR\tisSuccess\"r\n" +
 	"\x14CreateProductRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05price\x18\x02 \x01(\rR\x05price\x12\x1a\n" +
+	"\x05price\x18\x02 \x01(\x05R\x05price\x12\x1a\n" +
 	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x14\n" +
-	"\x05stock\x18\x04 \x01(\rR\x05stock\"A\n" +
+	"\x05stock\x18\x04 \x01(\x05R\x05stock\"A\n" +
 	"\x15CreateProductResponse\x12(\n" +
 	"\x04item\x18\x01 \x01(\v2\x14.product.ProductItemR\x04item\"\xc4\x01\n" +
 	"\x18UpdateProductByIDRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x19\n" +
-	"\x05price\x18\x03 \x01(\rH\x01R\x05price\x88\x01\x01\x12\x1f\n" +
+	"\x05price\x18\x03 \x01(\x05H\x01R\x05price\x88\x01\x01\x12\x1f\n" +
 	"\bcategory\x18\x04 \x01(\tH\x02R\bcategory\x88\x01\x01\x12\x19\n" +
-	"\x05stock\x18\x05 \x01(\rH\x03R\x05stock\x88\x01\x01B\a\n" +
+	"\x05stock\x18\x05 \x01(\x05H\x03R\x05stock\x88\x01\x01B\a\n" +
 	"\x05_nameB\b\n" +
 	"\x06_priceB\v\n" +
 	"\t_categoryB\b\n" +
@@ -744,7 +744,7 @@ const file_product_product_proto_rawDesc = "" +
 	"\x0eGetProductByID\x12\x1e.product.GetProductByIDRequest\x1a\x1f.product.GetProductByIDResponse\x12Z\n" +
 	"\x11DeleteProductByID\x12!.product.DeleteProductByIDRequest\x1a\".product.DeleteProductByIDResponse\x12N\n" +
 	"\rCreateProduct\x12\x1d.product.CreateProductRequest\x1a\x1e.product.CreateProductResponse\x12Z\n" +
-	"\x11UpdateProductByID\x12!.product.UpdateProductByIDRequest\x1a\".product.UpdateProductByIDResponseB\"Z tekora/pkg/gen/product;productpbb\x06proto3"
+	"\x11UpdateProductByID\x12!.product.UpdateProductByIDRequest\x1a\".product.UpdateProductByIDResponseB5Z3github.com/WhilsoM/tekora/pkg/gen/product;productpbb\x06proto3"
 
 var (
 	file_product_product_proto_rawDescOnce sync.Once

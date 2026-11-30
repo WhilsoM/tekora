@@ -730,7 +730,7 @@ const file_order_order_proto_rawDesc = "" +
 	"\vCreateOrder\x12\x19.order.CreateOrderRequest\x1a\x1a.order.CreateOrderResponse\x12G\n" +
 	"\fGetOrderByID\x12\x1a.order.GetOrderByIDRequest\x1a\x1b.order.GetOrderByIDResponse\x12P\n" +
 	"\x0fDeleteOrderByID\x12\x1d.order.DeleteOrderByIDRequest\x1a\x1e.order.DeleteOrderByIDResponse\x12P\n" +
-	"\x0fUpdateOrderByID\x12\x1d.order.UpdateOrderByIDRequest\x1a\x1e.order.UpdateOrderByIDResponseB\x1eZ\x1ctekora/pkg/gen/order;orderpbb\x06proto3"
+	"\x0fUpdateOrderByID\x12\x1d.order.UpdateOrderByIDRequest\x1a\x1e.order.UpdateOrderByIDResponseB1Z/github.com/WhilsoM/tekora/pkg/gen/order;orderpbb\x06proto3"
 
 var (
 	file_order_order_proto_rawDescOnce sync.Once

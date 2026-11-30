@@ -2,7 +2,8 @@ package transport
 
 import (
 	"context"
-	orderpb "tekora/pkg/gen/order"
+
+	orderpb "github.com/WhilsoM/tekora/pkg/gen/order"
 )
 
 type orderService interface {

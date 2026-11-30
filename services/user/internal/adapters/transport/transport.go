@@ -2,20 +2,18 @@ package transport
 
 import (
 	"context"
-	"errors"
 	"log/slog"
-	userpb "tekora/pkg/gen/user"
-	"tekora/services/user/internal/core"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	userpb "github.com/WhilsoM/tekora/pkg/gen/user"
+	"github.com/WhilsoM/tekora/services/user/internal/core"
+
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type userService interface {
 	CreateUser(context.Context, core.CreateUserPayload) (core.User, error)
 	GetUserByID(context.Context, int64) (core.User, error)
-	UpdateUserByID(context.Context, int64, map[string]any) (core.User, error)
+	UpdateUserByID(context.Context, int64, core.UpdateUserPayload) (core.User, error)
 	DeleteUser(context.Context, int64) (bool, error)
 }
 
@@ -39,25 +37,7 @@ func (server *userServer) RegisterUser(ctx context.Context, req *userpb.Register
 
 	user, err := server.svc.CreateUser(ctx, payload)
 	if err != nil {
-		switch {
-		case errors.Is(err, core.ErrPhoneAlreadyExists):
-			return nil, status.Error(
-				codes.AlreadyExists,
-				"phone already exists",
-			)
-
-		case errors.Is(err, core.ErrInvalidUserData):
-			return nil, status.Error(
-				codes.InvalidArgument,
-				"invalid user data",
-			)
-
-		default:
-			return nil, status.Error(
-				codes.Internal,
-				"internal server error",
-			)
-		}
+		return nil, toGRPCError(err)
 	}
 
 	return &userpb.RegisterUserResponse{
@@ -83,7 +63,7 @@ func (server *userServer) GetUserByID(ctx context.Context, req *userpb.GetUserBy
 	user, err := server.svc.GetUserByID(ctx, req.GetId())
 	if err != nil {
 		slog.Warn("failed to get user by id", "error", err)
-		return nil, err
+		return nil, toGRPCError(err)
 	}
 
 	return &userpb.GetUserByIDResponse{
@@ -96,33 +76,15 @@ func (server *userServer) GetUserByID(ctx context.Context, req *userpb.GetUserBy
 }
 
 func (server *userServer) UpdateUserByID(ctx context.Context, req *userpb.UpdateUserByIDRequest) (*userpb.UpdateUserByIDResponse, error) {
-	fields := make(map[string]any, 3)
-
-	if req.PhoneNumber != nil {
-		fields["phone_number"] = *req.PhoneNumber
+	payload := core.UpdateUserPayload{
+		PhoneNumber: req.PhoneNumber,
+		FullName:    req.FullName,
+		Address:     req.Address,
 	}
 
-	if req.FullName != nil {
-		fields["full_name"] = *req.FullName
-	}
-
-	if req.Address != nil {
-		fields["address"] = *req.Address
-	}
-
-	if len(fields) == 0 {
-		return nil, status.Error(
-			codes.InvalidArgument,
-			"no fields to update",
-		)
-	}
-
-	updatedUser, err := server.svc.UpdateUserByID(ctx, req.Id, fields)
+	updatedUser, err := server.svc.UpdateUserByID(ctx, req.Id, payload)
 	if err != nil {
-		return nil, status.Error(
-			codes.Internal,
-			"internal server error",
-		)
+		return nil, toGRPCError(err)
 	}
 
 	return &userpb.UpdateUserByIDResponse{
@@ -137,19 +99,9 @@ func (server *userServer) UpdateUserByID(ctx context.Context, req *userpb.Update
 func (server *userServer) DeleteUser(ctx context.Context, req *userpb.DeleteUserRequest) (*userpb.DeleteUserResponse, error) {
 	isSuccess, err := server.svc.DeleteUser(ctx, req.Id)
 	if err != nil {
-		slog.Info("delete user has an error", "error", err, "is_success", isSuccess)
+		slog.Warn("delete user has an error", "error", err, "is_success", isSuccess)
 
-		if errors.Is(err, core.ErrUserNotFound) {
-			return nil, status.Error(
-				codes.NotFound,
-				"user not found",
-			)
-		}
-
-		return nil, status.Error(
-			codes.Internal,
-			"internal server error",
-		)
+		return nil, toGRPCError(err)
 	}
 
 	return &userpb.DeleteUserResponse{

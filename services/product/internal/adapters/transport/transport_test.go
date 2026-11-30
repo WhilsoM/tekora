@@ -6,16 +6,35 @@ import (
 	"testing"
 	"time"
 
-	productpb "tekora/pkg/gen/product"
-	"tekora/services/product/internal/core"
+	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
+	"github.com/WhilsoM/tekora/services/product/internal/core"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
+
+func assertStatusCode(
+	t *testing.T,
+	err error,
+	want codes.Code,
+) {
+	t.Helper()
+
+	if err == nil {
+		t.Fatalf("expected gRPC status %s, got nil", want)
+	}
+
+	if got := status.Code(err); got != want {
+		t.Errorf("expected gRPC status %s, got %s: %v", want, got, err)
+	}
+}
 
 type productServiceStub struct {
 	getProductsFn    func(context.Context) ([]core.ProductItemShort, error)
 	getProductByIDFn func(context.Context, int64) (core.ProductItem, error)
 	deleteProductFn  func(context.Context, int64) error
 	createProductFn  func(context.Context, core.CreateProductPayload) (core.ProductItem, error)
-	updateProductFn  func(context.Context, int64, map[string]any) (core.ProductItem, error)
+	updateProductFn  func(context.Context, int64, core.UpdateProductPayload) (core.ProductItem, error)
 }
 
 func (s *productServiceStub) GetProducts(ctx context.Context) ([]core.ProductItemShort, error) {
@@ -46,11 +65,15 @@ func (s *productServiceStub) CreateProduct(ctx context.Context, payload core.Cre
 	return s.createProductFn(ctx, payload)
 }
 
-func (s *productServiceStub) UpdateProductByID(ctx context.Context, id int64, updates map[string]any) (core.ProductItem, error) {
+func (s *productServiceStub) UpdateProductByID(
+	ctx context.Context,
+	id int64,
+	payload core.UpdateProductPayload,
+) (core.ProductItem, error) {
 	if s.updateProductFn == nil {
 		panic("unexpected call: UpdateProductByID")
 	}
-	return s.updateProductFn(ctx, id, updates)
+	return s.updateProductFn(ctx, id, payload)
 }
 
 func testProduct() core.ProductItem {
@@ -102,24 +125,23 @@ func assertProduct(t *testing.T, got *productpb.ProductItem, want core.ProductIt
 }
 
 func TestProductServer_GetProducts(t *testing.T) {
-
 	expectedProducts := []core.ProductItemShort{
 		{ID: 1, Name: "Keyboard", Price: 99},
 		{ID: 2, Name: "Mouse", Price: 49},
 	}
 
 	fakeService := &productServiceStub{
-		getProductsFn: func(ctx context.Context) ([]core.ProductItemShort, error) {
+		getProductsFn: func(context.Context) ([]core.ProductItemShort, error) {
 			return expectedProducts, nil
 		},
 	}
 
 	server := NewProductServer(fakeService)
 
-	req := &productpb.GetProductsRequest{}
-
-	got, err := server.GetProducts(context.Background(), req)
-
+	got, err := server.GetProducts(
+		context.Background(),
+		&productpb.GetProductsRequest{},
+	)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -133,39 +155,35 @@ func TestProductServer_GetProducts(t *testing.T) {
 	}
 
 	for i, want := range expectedProducts {
-		item := got.Items[i]
-
-		if item.Id != want.ID {
-			t.Errorf("item %d: expected ID %d, got %d", i, want.ID, item.Id)
+		if got.Items[i].Id != want.ID {
+			t.Errorf("item %d: expected ID %d, got %d", i, want.ID, got.Items[i].Id)
 		}
 
-		if item.Name != want.Name {
-			t.Errorf("item %d: expected name %q, got %q", i, want.Name, item.Name)
+		if got.Items[i].Name != want.Name {
+			t.Errorf("item %d: expected name %q, got %q", i, want.Name, got.Items[i].Name)
 		}
 
-		if item.Price != want.Price {
-			t.Errorf("item %d: expected price %v, got %v", i, want.Price, item.Price)
+		if got.Items[i].Price != want.Price {
+			t.Errorf("item %d: expected price %d, got %d", i, want.Price, got.Items[i].Price)
 		}
 	}
 }
 
 func TestProductServer_GetProducts_ServiceError(t *testing.T) {
-
 	serviceErr := errors.New("database unavailable")
 
-	fakeService := &productServiceStub{
-		getProductsFn: func(ctx context.Context) ([]core.ProductItemShort, error) {
+	server := NewProductServer(&productServiceStub{
+		getProductsFn: func(context.Context) ([]core.ProductItemShort, error) {
 			return nil, serviceErr
 		},
-	}
+	})
 
-	server := NewProductServer(fakeService)
+	got, err := server.GetProducts(
+		context.Background(),
+		&productpb.GetProductsRequest{},
+	)
 
-	got, err := server.GetProducts(context.Background(), &productpb.GetProductsRequest{})
-
-	if !errors.Is(err, serviceErr) {
-		t.Fatalf("expected service error, got %v", err)
-	}
+	assertStatusCode(t, err, codes.Internal)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)
@@ -173,26 +191,20 @@ func TestProductServer_GetProducts_ServiceError(t *testing.T) {
 }
 
 func TestProductServer_GetProductByID(t *testing.T) {
-
 	expectedProduct := testProduct()
 
 	var receivedID int64
 
-	fakeService := &productServiceStub{
-		getProductByIDFn: func(ctx context.Context, id int64) (core.ProductItem, error) {
+	server := NewProductServer(&productServiceStub{
+		getProductByIDFn: func(_ context.Context, id int64) (core.ProductItem, error) {
 			receivedID = id
 			return expectedProduct, nil
 		},
-	}
+	})
 
-	server := NewProductServer(fakeService)
-
-	req := &productpb.GetProductByIDRequest{
-		Id: 42,
-	}
+	req := &productpb.GetProductByIDRequest{Id: 42}
 
 	got, err := server.GetProductByID(context.Background(), req)
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -209,25 +221,21 @@ func TestProductServer_GetProductByID(t *testing.T) {
 }
 
 func TestProductServer_GetProductByID_ServiceError(t *testing.T) {
-
-	serviceErr := errors.New("product not found")
-
-	fakeService := &productServiceStub{
-		getProductByIDFn: func(ctx context.Context, id int64) (core.ProductItem, error) {
-			return core.ProductItem{}, serviceErr
+	server := NewProductServer(&productServiceStub{
+		getProductByIDFn: func(
+			context.Context,
+			int64,
+		) (core.ProductItem, error) {
+			return core.ProductItem{}, core.ErrNotFoundProduct
 		},
-	}
-
-	server := NewProductServer(fakeService)
+	})
 
 	got, err := server.GetProductByID(
 		context.Background(),
 		&productpb.GetProductByIDRequest{Id: 42},
 	)
 
-	if !errors.Is(err, serviceErr) {
-		t.Fatalf("expected service error, got %v", err)
-	}
+	assertStatusCode(t, err, codes.NotFound)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)
@@ -235,24 +243,18 @@ func TestProductServer_GetProductByID_ServiceError(t *testing.T) {
 }
 
 func TestProductServer_DeleteProductByID(t *testing.T) {
-
 	var receivedID int64
 
-	fakeService := &productServiceStub{
-		deleteProductFn: func(ctx context.Context, id int64) error {
+	server := NewProductServer(&productServiceStub{
+		deleteProductFn: func(_ context.Context, id int64) error {
 			receivedID = id
 			return nil
 		},
-	}
+	})
 
-	server := NewProductServer(fakeService)
-
-	req := &productpb.DeleteProductByIDRequest{
-		Id: 42,
-	}
+	req := &productpb.DeleteProductByIDRequest{Id: 42}
 
 	got, err := server.DeleteProductByID(context.Background(), req)
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -275,25 +277,20 @@ func TestProductServer_DeleteProductByID(t *testing.T) {
 }
 
 func TestProductServer_DeleteProductByID_ServiceError(t *testing.T) {
-
 	serviceErr := errors.New("delete failed")
 
-	fakeService := &productServiceStub{
-		deleteProductFn: func(ctx context.Context, id int64) error {
+	server := NewProductServer(&productServiceStub{
+		deleteProductFn: func(context.Context, int64) error {
 			return serviceErr
 		},
-	}
-
-	server := NewProductServer(fakeService)
+	})
 
 	got, err := server.DeleteProductByID(
 		context.Background(),
 		&productpb.DeleteProductByIDRequest{Id: 42},
 	)
 
-	if !errors.Is(err, serviceErr) {
-		t.Fatalf("expected service error, got %v", err)
-	}
+	assertStatusCode(t, err, codes.Internal)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)
@@ -301,19 +298,19 @@ func TestProductServer_DeleteProductByID_ServiceError(t *testing.T) {
 }
 
 func TestProductServer_CreateProduct(t *testing.T) {
-
 	expectedProduct := testProduct()
 
 	var receivedPayload core.CreateProductPayload
 
-	fakeService := &productServiceStub{
-		createProductFn: func(ctx context.Context, payload core.CreateProductPayload) (core.ProductItem, error) {
+	server := NewProductServer(&productServiceStub{
+		createProductFn: func(
+			_ context.Context,
+			payload core.CreateProductPayload,
+		) (core.ProductItem, error) {
 			receivedPayload = payload
 			return expectedProduct, nil
 		},
-	}
-
-	server := NewProductServer(fakeService)
+	})
 
 	req := &productpb.CreateProductRequest{
 		Name:     "Mechanical Keyboard",
@@ -323,7 +320,6 @@ func TestProductServer_CreateProduct(t *testing.T) {
 	}
 
 	got, err := server.CreateProduct(context.Background(), req)
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -333,7 +329,7 @@ func TestProductServer_CreateProduct(t *testing.T) {
 	}
 
 	if receivedPayload.Price != req.Price {
-		t.Errorf("expected price %v, got %v", req.Price, receivedPayload.Price)
+		t.Errorf("expected price %d, got %d", req.Price, receivedPayload.Price)
 	}
 
 	if receivedPayload.Category != req.Category {
@@ -341,7 +337,7 @@ func TestProductServer_CreateProduct(t *testing.T) {
 	}
 
 	if receivedPayload.Stock != req.Stock {
-		t.Errorf("expected stock %v, got %v", req.Stock, receivedPayload.Stock)
+		t.Errorf("expected stock %d, got %d", req.Stock, receivedPayload.Stock)
 	}
 
 	if got == nil {
@@ -352,16 +348,16 @@ func TestProductServer_CreateProduct(t *testing.T) {
 }
 
 func TestProductServer_CreateProduct_ServiceError(t *testing.T) {
-
 	serviceErr := errors.New("create failed")
 
-	fakeService := &productServiceStub{
-		createProductFn: func(ctx context.Context, payload core.CreateProductPayload) (core.ProductItem, error) {
+	server := NewProductServer(&productServiceStub{
+		createProductFn: func(
+			context.Context,
+			core.CreateProductPayload,
+		) (core.ProductItem, error) {
 			return core.ProductItem{}, serviceErr
 		},
-	}
-
-	server := NewProductServer(fakeService)
+	})
 
 	got, err := server.CreateProduct(
 		context.Background(),
@@ -373,9 +369,7 @@ func TestProductServer_CreateProduct_ServiceError(t *testing.T) {
 		},
 	)
 
-	if !errors.Is(err, serviceErr) {
-		t.Fatalf("expected service error, got %v", err)
-	}
+	assertStatusCode(t, err, codes.Internal)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)
@@ -383,26 +377,27 @@ func TestProductServer_CreateProduct_ServiceError(t *testing.T) {
 }
 
 func TestProductServer_UpdateProductByID(t *testing.T) {
-
 	expectedProduct := testProduct()
 
 	name := "Updated Keyboard"
-	price := uint32(199)
+	price := int32(199)
 	category := "Hardware"
-	stock := uint32(20)
+	stock := int32(20)
 
 	var receivedID int64
-	var receivedUpdates map[string]any
+	var receivedPayload core.UpdateProductPayload
 
-	fakeService := &productServiceStub{
-		updateProductFn: func(ctx context.Context, id int64, updates map[string]any) (core.ProductItem, error) {
+	server := NewProductServer(&productServiceStub{
+		updateProductFn: func(
+			_ context.Context,
+			id int64,
+			payload core.UpdateProductPayload,
+		) (core.ProductItem, error) {
 			receivedID = id
-			receivedUpdates = updates
+			receivedPayload = payload
 			return expectedProduct, nil
 		},
-	}
-
-	server := NewProductServer(fakeService)
+	})
 
 	req := &productpb.UpdateProductByIDRequest{
 		Id:       42,
@@ -413,7 +408,6 @@ func TestProductServer_UpdateProductByID(t *testing.T) {
 	}
 
 	got, err := server.UpdateProductByID(context.Background(), req)
-
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -422,24 +416,20 @@ func TestProductServer_UpdateProductByID(t *testing.T) {
 		t.Errorf("expected ID %d, got %d", req.Id, receivedID)
 	}
 
-	if len(receivedUpdates) != 4 {
-		t.Fatalf("expected 4 updates, got %d", len(receivedUpdates))
+	if receivedPayload.Name == nil || *receivedPayload.Name != name {
+		t.Errorf("unexpected Name: %v", receivedPayload.Name)
 	}
 
-	if receivedUpdates["Name"] != name {
-		t.Errorf("unexpected Name update: %v", receivedUpdates["Name"])
+	if receivedPayload.Price == nil || *receivedPayload.Price != price {
+		t.Errorf("unexpected Price: %v", receivedPayload.Price)
 	}
 
-	if receivedUpdates["Price"] != price {
-		t.Errorf("unexpected Price update: %v", receivedUpdates["Price"])
+	if receivedPayload.Category == nil || *receivedPayload.Category != category {
+		t.Errorf("unexpected Category: %v", receivedPayload.Category)
 	}
 
-	if receivedUpdates["Category"] != category {
-		t.Errorf("unexpected Category update: %v", receivedUpdates["Category"])
-	}
-
-	if receivedUpdates["Stock"] != stock {
-		t.Errorf("unexpected Stock update: %v", receivedUpdates["Stock"])
+	if receivedPayload.Stock == nil || *receivedPayload.Stock != stock {
+		t.Errorf("unexpected Stock: %v", receivedPayload.Stock)
 	}
 
 	if got == nil {
@@ -449,53 +439,63 @@ func TestProductServer_UpdateProductByID(t *testing.T) {
 	assertProduct(t, got.Item, expectedProduct)
 }
 
-func TestProductServer_UpdateProductByID_NoUpdates(t *testing.T) {
+func TestProductServer_UpdateProductByID_EmptyPayload(t *testing.T) {
+	var receivedPayload core.UpdateProductPayload
 
-	server := NewProductServer(&productServiceStub{})
+	server := NewProductServer(&productServiceStub{
+		updateProductFn: func(
+			_ context.Context,
+			_ int64,
+			payload core.UpdateProductPayload,
+		) (core.ProductItem, error) {
+			receivedPayload = payload
+			return core.ProductItem{}, core.ErrNoFieldsToUpdate
+		},
+	})
 
-	req := &productpb.UpdateProductByIDRequest{
-		Id: 42,
-	}
+	got, err := server.UpdateProductByID(
+		context.Background(),
+		&productpb.UpdateProductByIDRequest{Id: 42},
+	)
 
-	got, err := server.UpdateProductByID(context.Background(), req)
-
-	if err == nil {
-		t.Fatal("expected error when no updates are provided")
-	}
-
-	if err.Error() != "no updates" {
-		t.Errorf("expected 'no updates' error, got %q", err.Error())
-	}
+	assertStatusCode(t, err, codes.InvalidArgument)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)
 	}
+
+	if receivedPayload.Name != nil ||
+		receivedPayload.Price != nil ||
+		receivedPayload.Category != nil ||
+		receivedPayload.Stock != nil {
+		t.Error("expected empty update payload")
+	}
 }
 
 func TestProductServer_UpdateProductByID_ServiceError(t *testing.T) {
-
 	serviceErr := errors.New("update failed")
 
 	name := "Updated Keyboard"
 
-	fakeService := &productServiceStub{
-		updateProductFn: func(ctx context.Context, id int64, updates map[string]any) (core.ProductItem, error) {
+	server := NewProductServer(&productServiceStub{
+		updateProductFn: func(
+			context.Context,
+			int64,
+			core.UpdateProductPayload,
+		) (core.ProductItem, error) {
 			return core.ProductItem{}, serviceErr
 		},
-	}
+	})
 
-	server := NewProductServer(fakeService)
+	got, err := server.UpdateProductByID(
+		context.Background(),
+		&productpb.UpdateProductByIDRequest{
+			Id:   42,
+			Name: &name,
+		},
+	)
 
-	req := &productpb.UpdateProductByIDRequest{
-		Id:   42,
-		Name: &name,
-	}
-
-	got, err := server.UpdateProductByID(context.Background(), req)
-
-	if !errors.Is(err, serviceErr) {
-		t.Fatalf("expected service error, got %v", err)
-	}
+	assertStatusCode(t, err, codes.Internal)
 
 	if got != nil {
 		t.Errorf("expected nil response, got %v", got)

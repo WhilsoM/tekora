@@ -1,9 +1,21 @@
 package core
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
-	ErrPhoneAlreadyExists = errors.New("phone already exists")
-	ErrInvalidUserData    = errors.New("invalid user data")
-	ErrUserNotFound       = errors.New("user not found")
+	ErrUserNotFound      = errors.New("user not found")
+	ErrPhoneAlreadyTaken = errors.New("phone number already exists")
+	ErrNoFieldsToUpdate  = errors.New("no fields to update")
 )
+
+type ValidationError struct {
+	Field   string
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return fmt.Sprintf("%s: %s", e.Field, e.Message)
+}

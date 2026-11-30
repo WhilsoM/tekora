@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	productpb "tekora/pkg/gen/product"
-	"tekora/services/gateway/internal/httpjson"
+	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
+	"github.com/WhilsoM/tekora/services/gateway/internal/httpjson"
 
 	"github.com/go-chi/chi/v5"
 	"google.golang.org/grpc/codes"
@@ -134,8 +134,8 @@ func (h *ProductClient) GetProducts(
 	}
 
 	if value := r.URL.Query().Get("limit"); value != "" {
-		parsed, err := strconv.ParseUint(value, 10, 32)
-		if err != nil || parsed == 0 || parsed > 100 {
+		parsed, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || parsed < 1 || parsed > 100 {
 			httpjson.WriteJSONError(
 				w,
 				http.StatusBadRequest,
@@ -144,21 +144,23 @@ func (h *ProductClient) GetProducts(
 			)
 			return
 		}
-		req.Limit = uint32(parsed)
+
+		req.Limit = int32(parsed)
 	}
 
 	if value := r.URL.Query().Get("offset"); value != "" {
-		parsed, err := strconv.ParseUint(value, 10, 32)
-		if err != nil {
+		parsed, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || parsed < 0 {
 			httpjson.WriteJSONError(
 				w,
 				http.StatusBadRequest,
 				"invalid_offset",
-				"invalid offset",
+				"offset must be a non-negative integer",
 			)
 			return
 		}
-		req.Offset = uint32(parsed)
+
+		req.Offset = int32(parsed)
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), productHandlerTimeout)

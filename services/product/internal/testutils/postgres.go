@@ -2,19 +2,21 @@ package testutils
 
 import (
 	"context"
+	"os"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
-
-	"github.com/pressly/goose/v3"
-
-	gormpostgres "gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
-func NewPostgresTestContainer(t *testing.T, migrationsDir string) *gorm.DB {
+func NewPostgresTestContainer(
+	t *testing.T,
+	migrationsDir string,
+) *pgxpool.Pool {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(
@@ -35,11 +37,9 @@ func NewPostgresTestContainer(t *testing.T, migrationsDir string) *gorm.DB {
 		t.Fatalf("failed to start postgres container: %v", err)
 	}
 
-	// Register container cleanup first
-	// Cleanup functions execute in reverse order
 	t.Cleanup(func() {
 		if err := testcontainers.TerminateContainer(container); err != nil {
-			t.Logf("failed to terminate container: %v", err)
+			t.Logf("failed to terminate postgres container: %v", err)
 		}
 	})
 
@@ -48,30 +48,39 @@ func NewPostgresTestContainer(t *testing.T, migrationsDir string) *gorm.DB {
 		t.Fatalf("failed to get connection string: %v", err)
 	}
 
-	db, err := gorm.Open(gormpostgres.Open(dsn), &gorm.Config{})
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Fatalf("failed to connect to postgres: %v", err)
+		t.Fatalf("failed to create postgres pool: %v", err)
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatalf("failed to get sql.DB: %v", err)
-	}
-
-	// Close the database before terminating the container
 	t.Cleanup(func() {
-		if err := sqlDB.Close(); err != nil {
-			t.Logf("failed to close database: %v", err)
+		pool.Close()
+	})
+
+	if err := pool.Ping(ctx); err != nil {
+		t.Fatalf("failed to ping postgres: %v", err)
+	}
+
+	migrationDB := stdlib.OpenDBFromPool(pool)
+
+	t.Cleanup(func() {
+		if err := migrationDB.Close(); err != nil {
+			t.Logf("failed to close goose database adapter: %v", err)
 		}
 	})
 
-	if err := goose.SetDialect("postgres"); err != nil {
-		t.Fatalf("failed to set goose dialect: %v", err)
+	provider, err := goose.NewProvider(
+		goose.DialectPostgres,
+		migrationDB,
+		os.DirFS(migrationsDir),
+	)
+	if err != nil {
+		t.Fatalf("failed to create goose provider: %v", err)
 	}
 
-	if err := goose.Up(sqlDB, migrationsDir); err != nil {
-		t.Fatalf("failed to run migrations: %v", err)
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("failed to run postgres migrations: %v", err)
 	}
 
-	return db
+	return pool
 }

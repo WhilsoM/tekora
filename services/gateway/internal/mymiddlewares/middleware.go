@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"tekora/services/gateway/internal/httpjson"
-	"tekora/services/gateway/internal/myjwt"
+
+	"github.com/WhilsoM/tekora/services/gateway/internal/myjwt"
 )
 
 type contextKey int

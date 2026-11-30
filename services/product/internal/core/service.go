@@ -1,13 +1,15 @@
 package core
 
-import "context"
+import (
+	"context"
+)
 
 type productRepository interface {
 	GetProducts(context.Context) ([]ProductItemShort, error)
 	GetProductByID(context.Context, int64) (ProductItem, error)
 	DeleteProductByID(context.Context, int64) error
 	CreateProduct(context.Context, CreateProductPayload) (ProductItem, error)
-	UpdateProductByID(context.Context, int64, map[string]any) (ProductItem, error)
+	UpdateProductByID(context.Context, int64, UpdateProductPayload) (ProductItem, error)
 }
 
 type productService struct {
@@ -25,17 +27,46 @@ func (svc *productService) GetProducts(ctx context.Context) ([]ProductItemShort,
 }
 
 func (svc *productService) GetProductByID(ctx context.Context, id int64) (ProductItem, error) {
+	if id <= 0 {
+		return ProductItem{}, &ValidationError{
+			Field:   "id",
+			Message: "must be greater than zero",
+		}
+	}
+
 	return svc.repo.GetProductByID(ctx, id)
 }
 
 func (svc *productService) DeleteProductByID(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return &ValidationError{
+			Field:   "id",
+			Message: "must be greater than zero",
+		}
+	}
 	return svc.repo.DeleteProductByID(ctx, id)
 }
 
 func (svc *productService) CreateProduct(ctx context.Context, payload CreateProductPayload) (ProductItem, error) {
+	if err := validateCreateProduct(&payload); err != nil {
+		return ProductItem{}, err
+	}
+
 	return svc.repo.CreateProduct(ctx, payload)
 }
 
-func (svc *productService) UpdateProductByID(ctx context.Context, id int64, updates map[string]any) (ProductItem, error) {
-	return svc.repo.UpdateProductByID(ctx, id, updates)
+func (svc *productService) UpdateProductByID(ctx context.Context, id int64, payload UpdateProductPayload) (ProductItem, error) {
+	if id <= 0 {
+		return ProductItem{}, &ValidationError{
+			Field:   "id",
+			Message: "must be greater than zero",
+		}
+	}
+
+	payload, err := validateUpdateProduct(payload)
+	if err != nil {
+		return ProductItem{}, err
+	}
+
+	return svc.repo.UpdateProductByID(ctx, id, payload)
 }
