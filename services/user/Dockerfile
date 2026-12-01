@@ -36,6 +36,6 @@ WORKDIR /app
 
 COPY --from=builder /app/user ./user
 
-EXPOSE 50052
+EXPOSE 50051
 
 CMD ["./user"]

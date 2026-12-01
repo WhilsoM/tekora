@@ -46,8 +46,10 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - product
-      - user
+      product:
+        condition: service_healthy
+      user:
+        condition: service_healthy
 
 
   rustfs:
