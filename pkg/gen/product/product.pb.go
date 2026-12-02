@@ -22,6 +22,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ProductMediaType int32
+
+const (
+	ProductMediaType_PRODUCT_MEDIA_TYPE_UNSPECIFIED ProductMediaType = 0
+	ProductMediaType_PRODUCT_MEDIA_TYPE_IMAGE       ProductMediaType = 1
+	ProductMediaType_PRODUCT_MEDIA_TYPE_VIDEO       ProductMediaType = 2
+)
+
+// Enum value maps for ProductMediaType.
+var (
+	ProductMediaType_name = map[int32]string{
+		0: "PRODUCT_MEDIA_TYPE_UNSPECIFIED",
+		1: "PRODUCT_MEDIA_TYPE_IMAGE",
+		2: "PRODUCT_MEDIA_TYPE_VIDEO",
+	}
+	ProductMediaType_value = map[string]int32{
+		"PRODUCT_MEDIA_TYPE_UNSPECIFIED": 0,
+		"PRODUCT_MEDIA_TYPE_IMAGE":       1,
+		"PRODUCT_MEDIA_TYPE_VIDEO":       2,
+	}
+)
+
+func (x ProductMediaType) Enum() *ProductMediaType {
+	p := new(ProductMediaType)
+	*p = x
+	return p
+}
+
+func (x ProductMediaType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProductMediaType) Descriptor() protoreflect.EnumDescriptor {
+	return file_product_product_proto_enumTypes[0].Descriptor()
+}
+
+func (ProductMediaType) Type() protoreflect.EnumType {
+	return &file_product_product_proto_enumTypes[0]
+}
+
+func (x ProductMediaType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProductMediaType.Descriptor instead.
+func (ProductMediaType) EnumDescriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{0}
+}
+
 type ProductItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -686,6 +735,268 @@ func (x *UpdateProductByIDResponse) GetItem() *ProductItem {
 	return nil
 }
 
+type UploadProductMediaMetadata struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ProductId        int64                  `protobuf:"varint,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	MediaType        ProductMediaType       `protobuf:"varint,2,opt,name=media_type,json=mediaType,proto3,enum=product.ProductMediaType" json:"media_type,omitempty"`
+	OriginalFilename string                 `protobuf:"bytes,3,opt,name=original_filename,json=originalFilename,proto3" json:"original_filename,omitempty"`
+	ContentType      string                 `protobuf:"bytes,4,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Size             int64                  `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`
+	Position         int32                  `protobuf:"varint,6,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UploadProductMediaMetadata) Reset() {
+	*x = UploadProductMediaMetadata{}
+	mi := &file_product_product_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadProductMediaMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadProductMediaMetadata) ProtoMessage() {}
+
+func (x *UploadProductMediaMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadProductMediaMetadata.ProtoReflect.Descriptor instead.
+func (*UploadProductMediaMetadata) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UploadProductMediaMetadata) GetProductId() int64 {
+	if x != nil {
+		return x.ProductId
+	}
+	return 0
+}
+
+func (x *UploadProductMediaMetadata) GetMediaType() ProductMediaType {
+	if x != nil {
+		return x.MediaType
+	}
+	return ProductMediaType_PRODUCT_MEDIA_TYPE_UNSPECIFIED
+}
+
+func (x *UploadProductMediaMetadata) GetOriginalFilename() string {
+	if x != nil {
+		return x.OriginalFilename
+	}
+	return ""
+}
+
+func (x *UploadProductMediaMetadata) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *UploadProductMediaMetadata) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *UploadProductMediaMetadata) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+type UploadProductMediaChunk struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadProductMediaChunk) Reset() {
+	*x = UploadProductMediaChunk{}
+	mi := &file_product_product_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadProductMediaChunk) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadProductMediaChunk) ProtoMessage() {}
+
+func (x *UploadProductMediaChunk) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadProductMediaChunk.ProtoReflect.Descriptor instead.
+func (*UploadProductMediaChunk) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UploadProductMediaChunk) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type UploadProductMediaRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*UploadProductMediaRequest_Metadata
+	//	*UploadProductMediaRequest_Chunk
+	Payload       isUploadProductMediaRequest_Payload `protobuf_oneof:"payload"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadProductMediaRequest) Reset() {
+	*x = UploadProductMediaRequest{}
+	mi := &file_product_product_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadProductMediaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadProductMediaRequest) ProtoMessage() {}
+
+func (x *UploadProductMediaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadProductMediaRequest.ProtoReflect.Descriptor instead.
+func (*UploadProductMediaRequest) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UploadProductMediaRequest) GetPayload() isUploadProductMediaRequest_Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *UploadProductMediaRequest) GetMetadata() *UploadProductMediaMetadata {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadProductMediaRequest_Metadata); ok {
+			return x.Metadata
+		}
+	}
+	return nil
+}
+
+func (x *UploadProductMediaRequest) GetChunk() *UploadProductMediaChunk {
+	if x != nil {
+		if x, ok := x.Payload.(*UploadProductMediaRequest_Chunk); ok {
+			return x.Chunk
+		}
+	}
+	return nil
+}
+
+type isUploadProductMediaRequest_Payload interface {
+	isUploadProductMediaRequest_Payload()
+}
+
+type UploadProductMediaRequest_Metadata struct {
+	Metadata *UploadProductMediaMetadata `protobuf:"bytes,1,opt,name=metadata,proto3,oneof"`
+}
+
+type UploadProductMediaRequest_Chunk struct {
+	Chunk *UploadProductMediaChunk `protobuf:"bytes,2,opt,name=chunk,proto3,oneof"`
+}
+
+func (*UploadProductMediaRequest_Metadata) isUploadProductMediaRequest_Payload() {}
+
+func (*UploadProductMediaRequest_Chunk) isUploadProductMediaRequest_Payload() {}
+
+type UploadProductMediaResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MediaId       string                 `protobuf:"bytes,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
+	ObjectKey     string                 `protobuf:"bytes,2,opt,name=object_key,json=objectKey,proto3" json:"object_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadProductMediaResponse) Reset() {
+	*x = UploadProductMediaResponse{}
+	mi := &file_product_product_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadProductMediaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadProductMediaResponse) ProtoMessage() {}
+
+func (x *UploadProductMediaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_product_product_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadProductMediaResponse.ProtoReflect.Descriptor instead.
+func (*UploadProductMediaResponse) Descriptor() ([]byte, []int) {
+	return file_product_product_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UploadProductMediaResponse) GetMediaId() string {
+	if x != nil {
+		return x.MediaId
+	}
+	return ""
+}
+
+func (x *UploadProductMediaResponse) GetObjectKey() string {
+	if x != nil {
+		return x.ObjectKey
+	}
+	return ""
+}
+
 var File_product_product_proto protoreflect.FileDescriptor
 
 const file_product_product_proto_rawDesc = "" +
@@ -738,13 +1049,37 @@ const file_product_product_proto_rawDesc = "" +
 	"\t_categoryB\b\n" +
 	"\x06_stock\"E\n" +
 	"\x19UpdateProductByIDResponse\x12(\n" +
-	"\x04item\x18\x01 \x01(\v2\x14.product.ProductItemR\x04item2\xb5\x03\n" +
+	"\x04item\x18\x01 \x01(\v2\x14.product.ProductItemR\x04item\"\xf5\x01\n" +
+	"\x1aUploadProductMediaMetadata\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\x03R\tproductId\x128\n" +
+	"\n" +
+	"media_type\x18\x02 \x01(\x0e2\x19.product.ProductMediaTypeR\tmediaType\x12+\n" +
+	"\x11original_filename\x18\x03 \x01(\tR\x10originalFilename\x12!\n" +
+	"\fcontent_type\x18\x04 \x01(\tR\vcontentType\x12\x12\n" +
+	"\x04size\x18\x05 \x01(\x03R\x04size\x12\x1a\n" +
+	"\bposition\x18\x06 \x01(\x05R\bposition\"-\n" +
+	"\x17UploadProductMediaChunk\x12\x12\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"\xa3\x01\n" +
+	"\x19UploadProductMediaRequest\x12A\n" +
+	"\bmetadata\x18\x01 \x01(\v2#.product.UploadProductMediaMetadataH\x00R\bmetadata\x128\n" +
+	"\x05chunk\x18\x02 \x01(\v2 .product.UploadProductMediaChunkH\x00R\x05chunkB\t\n" +
+	"\apayload\"V\n" +
+	"\x1aUploadProductMediaResponse\x12\x19\n" +
+	"\bmedia_id\x18\x01 \x01(\tR\amediaId\x12\x1d\n" +
+	"\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey*r\n" +
+	"\x10ProductMediaType\x12\"\n" +
+	"\x1ePRODUCT_MEDIA_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18PRODUCT_MEDIA_TYPE_IMAGE\x10\x01\x12\x1c\n" +
+	"\x18PRODUCT_MEDIA_TYPE_VIDEO\x10\x022\x96\x04\n" +
 	"\x0eProductService\x12H\n" +
 	"\vGetProducts\x12\x1b.product.GetProductsRequest\x1a\x1c.product.GetProductsResponse\x12Q\n" +
 	"\x0eGetProductByID\x12\x1e.product.GetProductByIDRequest\x1a\x1f.product.GetProductByIDResponse\x12Z\n" +
 	"\x11DeleteProductByID\x12!.product.DeleteProductByIDRequest\x1a\".product.DeleteProductByIDResponse\x12N\n" +
 	"\rCreateProduct\x12\x1d.product.CreateProductRequest\x1a\x1e.product.CreateProductResponse\x12Z\n" +
-	"\x11UpdateProductByID\x12!.product.UpdateProductByIDRequest\x1a\".product.UpdateProductByIDResponseB5Z3github.com/WhilsoM/tekora/pkg/gen/product;productpbb\x06proto3"
+	"\x11UpdateProductByID\x12!.product.UpdateProductByIDRequest\x1a\".product.UpdateProductByIDResponse\x12_\n" +
+	"\x12UploadProductMedia\x12\".product.UploadProductMediaRequest\x1a#.product.UploadProductMediaResponse(\x01B5Z3github.com/WhilsoM/tekora/pkg/gen/product;productpbb\x06proto3"
 
 var (
 	file_product_product_proto_rawDescOnce sync.Once
@@ -758,44 +1093,55 @@ func file_product_product_proto_rawDescGZIP() []byte {
 	return file_product_product_proto_rawDescData
 }
 
-var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_product_product_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_product_product_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_product_product_proto_goTypes = []any{
-	(*ProductItem)(nil),               // 0: product.ProductItem
-	(*ProductItemShort)(nil),          // 1: product.ProductItemShort
-	(*GetProductsRequest)(nil),        // 2: product.GetProductsRequest
-	(*GetProductsResponse)(nil),       // 3: product.GetProductsResponse
-	(*GetProductByIDRequest)(nil),     // 4: product.GetProductByIDRequest
-	(*GetProductByIDResponse)(nil),    // 5: product.GetProductByIDResponse
-	(*DeleteProductByIDRequest)(nil),  // 6: product.DeleteProductByIDRequest
-	(*DeleteProductByIDResponse)(nil), // 7: product.DeleteProductByIDResponse
-	(*CreateProductRequest)(nil),      // 8: product.CreateProductRequest
-	(*CreateProductResponse)(nil),     // 9: product.CreateProductResponse
-	(*UpdateProductByIDRequest)(nil),  // 10: product.UpdateProductByIDRequest
-	(*UpdateProductByIDResponse)(nil), // 11: product.UpdateProductByIDResponse
-	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
+	(ProductMediaType)(0),              // 0: product.ProductMediaType
+	(*ProductItem)(nil),                // 1: product.ProductItem
+	(*ProductItemShort)(nil),           // 2: product.ProductItemShort
+	(*GetProductsRequest)(nil),         // 3: product.GetProductsRequest
+	(*GetProductsResponse)(nil),        // 4: product.GetProductsResponse
+	(*GetProductByIDRequest)(nil),      // 5: product.GetProductByIDRequest
+	(*GetProductByIDResponse)(nil),     // 6: product.GetProductByIDResponse
+	(*DeleteProductByIDRequest)(nil),   // 7: product.DeleteProductByIDRequest
+	(*DeleteProductByIDResponse)(nil),  // 8: product.DeleteProductByIDResponse
+	(*CreateProductRequest)(nil),       // 9: product.CreateProductRequest
+	(*CreateProductResponse)(nil),      // 10: product.CreateProductResponse
+	(*UpdateProductByIDRequest)(nil),   // 11: product.UpdateProductByIDRequest
+	(*UpdateProductByIDResponse)(nil),  // 12: product.UpdateProductByIDResponse
+	(*UploadProductMediaMetadata)(nil), // 13: product.UploadProductMediaMetadata
+	(*UploadProductMediaChunk)(nil),    // 14: product.UploadProductMediaChunk
+	(*UploadProductMediaRequest)(nil),  // 15: product.UploadProductMediaRequest
+	(*UploadProductMediaResponse)(nil), // 16: product.UploadProductMediaResponse
+	(*timestamppb.Timestamp)(nil),      // 17: google.protobuf.Timestamp
 }
 var file_product_product_proto_depIdxs = []int32{
-	12, // 0: product.ProductItem.created_at:type_name -> google.protobuf.Timestamp
-	12, // 1: product.ProductItem.updated_at:type_name -> google.protobuf.Timestamp
-	1,  // 2: product.GetProductsResponse.items:type_name -> product.ProductItemShort
-	0,  // 3: product.GetProductByIDResponse.item:type_name -> product.ProductItem
-	0,  // 4: product.CreateProductResponse.item:type_name -> product.ProductItem
-	0,  // 5: product.UpdateProductByIDResponse.item:type_name -> product.ProductItem
-	2,  // 6: product.ProductService.GetProducts:input_type -> product.GetProductsRequest
-	4,  // 7: product.ProductService.GetProductByID:input_type -> product.GetProductByIDRequest
-	6,  // 8: product.ProductService.DeleteProductByID:input_type -> product.DeleteProductByIDRequest
-	8,  // 9: product.ProductService.CreateProduct:input_type -> product.CreateProductRequest
-	10, // 10: product.ProductService.UpdateProductByID:input_type -> product.UpdateProductByIDRequest
-	3,  // 11: product.ProductService.GetProducts:output_type -> product.GetProductsResponse
-	5,  // 12: product.ProductService.GetProductByID:output_type -> product.GetProductByIDResponse
-	7,  // 13: product.ProductService.DeleteProductByID:output_type -> product.DeleteProductByIDResponse
-	9,  // 14: product.ProductService.CreateProduct:output_type -> product.CreateProductResponse
-	11, // 15: product.ProductService.UpdateProductByID:output_type -> product.UpdateProductByIDResponse
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	17, // 0: product.ProductItem.created_at:type_name -> google.protobuf.Timestamp
+	17, // 1: product.ProductItem.updated_at:type_name -> google.protobuf.Timestamp
+	2,  // 2: product.GetProductsResponse.items:type_name -> product.ProductItemShort
+	1,  // 3: product.GetProductByIDResponse.item:type_name -> product.ProductItem
+	1,  // 4: product.CreateProductResponse.item:type_name -> product.ProductItem
+	1,  // 5: product.UpdateProductByIDResponse.item:type_name -> product.ProductItem
+	0,  // 6: product.UploadProductMediaMetadata.media_type:type_name -> product.ProductMediaType
+	13, // 7: product.UploadProductMediaRequest.metadata:type_name -> product.UploadProductMediaMetadata
+	14, // 8: product.UploadProductMediaRequest.chunk:type_name -> product.UploadProductMediaChunk
+	3,  // 9: product.ProductService.GetProducts:input_type -> product.GetProductsRequest
+	5,  // 10: product.ProductService.GetProductByID:input_type -> product.GetProductByIDRequest
+	7,  // 11: product.ProductService.DeleteProductByID:input_type -> product.DeleteProductByIDRequest
+	9,  // 12: product.ProductService.CreateProduct:input_type -> product.CreateProductRequest
+	11, // 13: product.ProductService.UpdateProductByID:input_type -> product.UpdateProductByIDRequest
+	15, // 14: product.ProductService.UploadProductMedia:input_type -> product.UploadProductMediaRequest
+	4,  // 15: product.ProductService.GetProducts:output_type -> product.GetProductsResponse
+	6,  // 16: product.ProductService.GetProductByID:output_type -> product.GetProductByIDResponse
+	8,  // 17: product.ProductService.DeleteProductByID:output_type -> product.DeleteProductByIDResponse
+	10, // 18: product.ProductService.CreateProduct:output_type -> product.CreateProductResponse
+	12, // 19: product.ProductService.UpdateProductByID:output_type -> product.UpdateProductByIDResponse
+	16, // 20: product.ProductService.UploadProductMedia:output_type -> product.UploadProductMediaResponse
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_product_product_proto_init() }
@@ -804,18 +1150,23 @@ func file_product_product_proto_init() {
 		return
 	}
 	file_product_product_proto_msgTypes[10].OneofWrappers = []any{}
+	file_product_product_proto_msgTypes[14].OneofWrappers = []any{
+		(*UploadProductMediaRequest_Metadata)(nil),
+		(*UploadProductMediaRequest_Chunk)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_product_product_proto_rawDesc), len(file_product_product_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   12,
+			NumEnums:      1,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_product_product_proto_goTypes,
 		DependencyIndexes: file_product_product_proto_depIdxs,
+		EnumInfos:         file_product_product_proto_enumTypes,
 		MessageInfos:      file_product_product_proto_msgTypes,
 	}.Build()
 	File_product_product_proto = out.File

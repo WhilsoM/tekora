@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProductService_GetProducts_FullMethodName       = "/product.ProductService/GetProducts"
-	ProductService_GetProductByID_FullMethodName    = "/product.ProductService/GetProductByID"
-	ProductService_DeleteProductByID_FullMethodName = "/product.ProductService/DeleteProductByID"
-	ProductService_CreateProduct_FullMethodName     = "/product.ProductService/CreateProduct"
-	ProductService_UpdateProductByID_FullMethodName = "/product.ProductService/UpdateProductByID"
+	ProductService_GetProducts_FullMethodName        = "/product.ProductService/GetProducts"
+	ProductService_GetProductByID_FullMethodName     = "/product.ProductService/GetProductByID"
+	ProductService_DeleteProductByID_FullMethodName  = "/product.ProductService/DeleteProductByID"
+	ProductService_CreateProduct_FullMethodName      = "/product.ProductService/CreateProduct"
+	ProductService_UpdateProductByID_FullMethodName  = "/product.ProductService/UpdateProductByID"
+	ProductService_UploadProductMedia_FullMethodName = "/product.ProductService/UploadProductMedia"
 )
 
 // ProductServiceClient is the client API for ProductService service.
@@ -35,6 +36,7 @@ type ProductServiceClient interface {
 	DeleteProductByID(ctx context.Context, in *DeleteProductByIDRequest, opts ...grpc.CallOption) (*DeleteProductByIDResponse, error)
 	CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*CreateProductResponse, error)
 	UpdateProductByID(ctx context.Context, in *UpdateProductByIDRequest, opts ...grpc.CallOption) (*UpdateProductByIDResponse, error)
+	UploadProductMedia(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadProductMediaRequest, UploadProductMediaResponse], error)
 }
 
 type productServiceClient struct {
@@ -95,6 +97,19 @@ func (c *productServiceClient) UpdateProductByID(ctx context.Context, in *Update
 	return out, nil
 }
 
+func (c *productServiceClient) UploadProductMedia(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadProductMediaRequest, UploadProductMediaResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ProductService_ServiceDesc.Streams[0], ProductService_UploadProductMedia_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[UploadProductMediaRequest, UploadProductMediaResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ProductService_UploadProductMediaClient = grpc.ClientStreamingClient[UploadProductMediaRequest, UploadProductMediaResponse]
+
 // ProductServiceServer is the server API for ProductService service.
 // All implementations must embed UnimplementedProductServiceServer
 // for forward compatibility.
@@ -104,6 +119,7 @@ type ProductServiceServer interface {
 	DeleteProductByID(context.Context, *DeleteProductByIDRequest) (*DeleteProductByIDResponse, error)
 	CreateProduct(context.Context, *CreateProductRequest) (*CreateProductResponse, error)
 	UpdateProductByID(context.Context, *UpdateProductByIDRequest) (*UpdateProductByIDResponse, error)
+	UploadProductMedia(grpc.ClientStreamingServer[UploadProductMediaRequest, UploadProductMediaResponse]) error
 	mustEmbedUnimplementedProductServiceServer()
 }
 
@@ -128,6 +144,9 @@ func (UnimplementedProductServiceServer) CreateProduct(context.Context, *CreateP
 }
 func (UnimplementedProductServiceServer) UpdateProductByID(context.Context, *UpdateProductByIDRequest) (*UpdateProductByIDResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateProductByID not implemented")
+}
+func (UnimplementedProductServiceServer) UploadProductMedia(grpc.ClientStreamingServer[UploadProductMediaRequest, UploadProductMediaResponse]) error {
+	return status.Error(codes.Unimplemented, "method UploadProductMedia not implemented")
 }
 func (UnimplementedProductServiceServer) mustEmbedUnimplementedProductServiceServer() {}
 func (UnimplementedProductServiceServer) testEmbeddedByValue()                        {}
@@ -240,6 +259,13 @@ func _ProductService_UpdateProductByID_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProductService_UploadProductMedia_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(ProductServiceServer).UploadProductMedia(&grpc.GenericServerStream[UploadProductMediaRequest, UploadProductMediaResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ProductService_UploadProductMediaServer = grpc.ClientStreamingServer[UploadProductMediaRequest, UploadProductMediaResponse]
+
 // ProductService_ServiceDesc is the grpc.ServiceDesc for ProductService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +294,12 @@ var ProductService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ProductService_UpdateProductByID_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "UploadProductMedia",
+			Handler:       _ProductService_UploadProductMedia_Handler,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "product/product.proto",
 }

@@ -9,9 +9,13 @@ import (
 )
 
 type Querier interface {
+	CountProductMediaByType(ctx context.Context, arg CountProductMediaByTypeParams) (int64, error)
 	CreateProduct(ctx context.Context, arg CreateProductParams) (ProductProduct, error)
+	CreateProductMedia(ctx context.Context, arg CreateProductMediaParams) (CreateProductMediaRow, error)
 	DeleteProductByID(ctx context.Context, id int64) (int64, error)
+	DeleteProductMediaByID(ctx context.Context, arg DeleteProductMediaByIDParams) (int64, error)
 	GetProductByID(ctx context.Context, id int64) (ProductProduct, error)
+	GetProductMediaByProductID(ctx context.Context, productID int64) ([]GetProductMediaByProductIDRow, error)
 	GetProducts(ctx context.Context) ([]GetProductsRow, error)
 	UpdateProductByID(ctx context.Context, arg UpdateProductByIDParams) (ProductProduct, error)
 }

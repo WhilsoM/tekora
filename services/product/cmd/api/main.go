@@ -14,6 +14,7 @@ import (
 
 	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
 	"github.com/WhilsoM/tekora/services/product/internal/adapters/psql"
+	"github.com/WhilsoM/tekora/services/product/internal/adapters/storage"
 	"github.com/WhilsoM/tekora/services/product/internal/adapters/transport"
 	"github.com/WhilsoM/tekora/services/product/internal/config"
 	"github.com/WhilsoM/tekora/services/product/internal/core"
@@ -59,6 +60,13 @@ func run() error {
 	defer pool.Close()
 
 	logger.Info("PostgreSQL ready")
+
+	_, err = storage.NewStorageS3Client(context.Background())
+	if err != nil {
+		logger.Error("failed to initialize S3", "error", err)
+	} else {
+		logger.Info("successfully connected to RustFS S3")
+	}
 
 	port := ":50052"
 
