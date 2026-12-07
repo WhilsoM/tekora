@@ -19,12 +19,17 @@ type ProductItem struct {
 	Stock     int32
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	Media []ProductMedia
 }
 
 type ProductItemShort struct {
 	ID    int64
 	Name  string
 	Price int32
+
+	MainImageKey string
+	MainImageURL string
 }
 
 type UpdateProductPayload struct {
@@ -51,4 +56,15 @@ type ProductMedia struct {
 	Size             int64
 	Position         int16
 	CreatedAt        time.Time
+
+	URL string
+}
+
+type UploadProductMediaPayload struct {
+	ProductID        int64
+	MediaType        MediaType
+	OriginalFilename string
+	ContentType      string
+	Size             int64
+	Position         int16
 }

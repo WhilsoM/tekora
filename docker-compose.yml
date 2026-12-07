@@ -1,6 +1,9 @@
 services:
   db:
     image: postgres:18
+    container_name: tekora-postgresql
+    labels:
+      com.tekora.category: infrastructure
     restart: unless-stopped
     environment:
       POSTGRES_DB: tekora
@@ -17,44 +20,11 @@ services:
       retries: 10
       start_period: 10s
 
-  product:
-    build:
-      context: .
-      dockerfile: services/product/Dockerfile
-    env_file:
-      - ./services/product/.env
-    depends_on:
-      db:
-        condition: service_healthy
-
-  user:
-    build:
-      context: .
-      dockerfile: services/user/Dockerfile
-    env_file:
-      - ./services/user/.env
-    depends_on:
-      db:
-        condition: service_healthy
-
-  gateway:
-    build:
-      context: .
-      dockerfile: services/gateway/Dockerfile
-    env_file:
-      - ./services/gateway/.env
-    ports:
-      - "8080:8080"
-    depends_on:
-      product:
-        condition: service_healthy
-      user:
-        condition: service_healthy
-
-
   rustfs:
     image: rustfs/rustfs:latest
     container_name: tekora-rustfs
+    labels:
+      com.tekora.category: infrastructure
     restart: unless-stopped
 
     ports:
@@ -75,6 +45,68 @@ services:
       - rustfs_logs:/app/logs
 
     command: ["/data"]
+
+  product:
+    container_name: tekora-product
+    labels:
+      com.tekora.category: services
+    build:
+      context: .
+      dockerfile: services/product/Dockerfile
+    ports:
+      - "127.0.0.1:50052:50052"
+    env_file:
+      - ./services/product/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "-w", "2", "127.0.0.1", "50052"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  user:
+    container_name: tekora-user
+    labels:
+      com.tekora.category: services
+    build:
+      context: .
+      dockerfile: services/user/Dockerfile
+    ports:
+      - "127.0.0.1:50051:50051"
+    env_file:
+      - ./services/user/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "-w", "2", "127.0.0.1", "50051"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  gateway:
+    container_name: tekora-gateway
+    labels:
+      com.tekora.category: services
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    env_file:
+      - ./services/gateway/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      product:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+
+
+
 
 
 volumes:

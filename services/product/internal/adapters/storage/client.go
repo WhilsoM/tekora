@@ -10,16 +10,13 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-func NewStorageS3Client(ctx context.Context) (*s3.Client, error) {
+func newS3Client(endpoint string) (*s3.Client, error) {
 	region := os.Getenv("S3_REGION")
 	accessKeyID := os.Getenv("S3_ACCESS_KEY_ID")
 	secretAccessKey := os.Getenv("S3_SECRET_ACCESS_KEY")
-	endpoint := os.Getenv("S3_ENDPOINT_URL")
-	bucket := os.Getenv("S3_BUCKET")
 
-	if region == "" || accessKeyID == "" ||
-		secretAccessKey == "" || endpoint == "" || bucket == "" {
-		return nil, fmt.Errorf("missing required S3 environment variables")
+	if region == "" || accessKeyID == "" || secretAccessKey == "" || endpoint == "" {
+		return nil, fmt.Errorf("missing required S3 configuration")
 	}
 
 	cfg := aws.Config{
@@ -38,12 +35,42 @@ func NewStorageS3Client(ctx context.Context) (*s3.Client, error) {
 		o.UsePathStyle = true
 	})
 
-	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
+	return client, nil
+}
+
+func NewStorageS3Client(ctx context.Context) (*s3.Client, error) {
+	endpoint := os.Getenv("S3_ENDPOINT_URL")
+	bucket := os.Getenv("S3_BUCKET")
+
+	if bucket == "" {
+		return nil, fmt.Errorf("S3_BUCKET is required")
+	}
+
+	client, err := newS3Client(endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = client.HeadBucket(ctx, &s3.HeadBucketInput{
 		Bucket: aws.String(bucket),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect to S3 bucket %q: %w", bucket, err)
+		return nil, fmt.Errorf(
+			"failed to connect to S3 bucket %q: %w",
+			bucket,
+			err,
+		)
 	}
 
 	return client, nil
+}
+
+func NewStorageS3PresignClient() (*s3.Client, error) {
+	endpoint := os.Getenv("S3_PUBLIC_ENDPOINT_URL")
+
+	if endpoint == "" {
+		return nil, fmt.Errorf("S3_PUBLIC_ENDPOINT_URL is required")
+	}
+
+	return newS3Client(endpoint)
 }

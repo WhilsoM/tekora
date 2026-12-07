@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
@@ -19,12 +21,14 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+	if err := run(logger); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run() error {
+func run(logger *slog.Logger) error {
 	cfg := config.MustConfig("services/gateway/.env")
 
 	tokenManager, err := myjwt.NewManager(
@@ -32,17 +36,20 @@ func run() error {
 		cfg.RefreshSecretKey,
 	)
 	if err != nil {
+		logger.Error("failed initialize token manager", "error", err)
 		return fmt.Errorf("initialize token manager: %w", err)
 	}
 
 	userConn, err := grpcconn.NewConnection(cfg.UserGRPCAddr)
 	if err != nil {
+		logger.Error("failed to connect to user service", "error", err)
 		return fmt.Errorf("connect to user service: %w", err)
 	}
 	defer grpcconn.CloseConnection(userConn)
 
 	productConn, err := grpcconn.NewConnection(cfg.ProductGRPCAddr)
 	if err != nil {
+		logger.Error("failed to connect to product service", "error", err)
 		return fmt.Errorf("connect to product service: %w", err)
 	}
 	defer grpcconn.CloseConnection(productConn)
@@ -71,11 +78,11 @@ func run() error {
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
+		WriteTimeout:      time.Minute,
+		IdleTimeout:       time.Minute,
 	}
 
-	log.Println("Gateway started on", cfg.HTTPAddr)
+	logger.Info("Gateway started", "port", cfg.HTTPAddr)
 
 	return server.ListenAndServe()
 }

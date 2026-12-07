@@ -1,7 +1,26 @@
 -- name: GetProducts :many
-SELECT id, name, price
-FROM product.products
-ORDER BY id DESC;
+
+SELECT
+    p.id,
+    p.name,
+    p.price,
+    COALESCE(main_image.object_key, '') AS main_image_key
+FROM product.products p
+
+LEFT JOIN LATERAL (
+    SELECT
+        pm.object_key
+    FROM product.product_media pm
+    WHERE pm.product_id = p.id
+      AND pm.media_type = 'image'
+    ORDER BY
+        pm.position ASC,
+        pm.created_at ASC,
+        pm.id ASC
+    LIMIT 1
+) AS main_image ON TRUE
+
+ORDER BY p.id DESC;
 
 
 -- name: GetProductByID :one

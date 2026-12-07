@@ -33,9 +33,10 @@ func (r *productRepository) GetProducts(
 
 	for i, p := range products {
 		result[i] = core.ProductItemShort{
-			ID:    p.ID,
-			Name:  p.Name,
-			Price: p.Price,
+			ID:           p.ID,
+			Name:         p.Name,
+			Price:        p.Price,
+			MainImageKey: p.MainImageKey,
 		}
 	}
 
@@ -46,27 +47,58 @@ func (r *productRepository) GetProductByID(
 	ctx context.Context,
 	id int64,
 ) (core.ProductItem, error) {
-	product, err := r.queries.GetProductByID(ctx, id)
+	rows, err := r.queries.GetProductByIDWithMedia(ctx, id)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return core.ProductItem{}, core.ErrNotFoundProduct
-		}
-
 		return core.ProductItem{}, fmt.Errorf(
-			"get product by id: %w",
+			"get product with media: %w",
 			err,
 		)
 	}
 
-	return core.ProductItem{
-		ID:        product.ID,
-		Name:      product.Name,
-		Price:     product.Price,
-		Category:  product.Category,
-		Stock:     product.Stock,
-		CreatedAt: product.CreatedAt,
-		UpdatedAt: product.UpdatedAt,
-	}, nil
+	if len(rows) == 0 {
+		return core.ProductItem{}, core.ErrNotFoundProduct
+	}
+
+	first := rows[0]
+
+	result := core.ProductItem{
+		ID:        first.ID,
+		Name:      first.Name,
+		Price:     first.Price,
+		Category:  first.Category,
+		Stock:     first.Stock,
+		CreatedAt: first.CreatedAt,
+		UpdatedAt: first.UpdatedAt,
+		Media:     make([]core.ProductMedia, 0, len(rows)),
+	}
+
+	for _, row := range rows {
+		if row.ObjectKey == "" {
+			continue
+		}
+
+		media, err := toCoreProductMedia(
+			row.MediaID,
+			row.ID,
+			row.MediaType,
+			row.ObjectKey,
+			row.OriginalFilename,
+			row.ContentType,
+			row.MediaSize,
+			row.MediaPosition,
+			row.MediaCreatedAt,
+		)
+		if err != nil {
+			return core.ProductItem{}, fmt.Errorf(
+				"map product media: %w",
+				err,
+			)
+		}
+
+		result.Media = append(result.Media, media)
+	}
+
+	return result, nil
 }
 
 func (r *productRepository) DeleteProductByID(

@@ -34,6 +34,9 @@ func (h *ProductClient) InitProductHandlers(r chi.Router) {
 		r.Post("/", h.CreateProduct)
 		r.Patch("/{id}", h.UpdateProductByID)
 		r.Delete("/{id}", h.DeleteProductByID)
+
+		// media
+		r.Post("/{id}/media", h.UploadProductMedia)
 	})
 }
 
@@ -107,9 +110,10 @@ func (h *ProductClient) GetProducts(
 		}
 
 		items = append(items, ProductItemShort{
-			ID:    item.GetId(),
-			Name:  item.GetName(),
-			Price: item.GetPrice(),
+			ID:           item.GetId(),
+			Name:         item.GetName(),
+			Price:        item.GetPrice(),
+			MainImageURL: item.GetMainImageUrl(),
 		})
 	}
 
@@ -385,6 +389,20 @@ func toProductItem(item *productpb.ProductItem) ProductItem {
 		updatedAt = item.GetUpdatedAt().AsTime()
 	}
 
+	media := make([]ProductMediaItem, 0, len(item.GetMedia()))
+
+	for _, m := range item.GetMedia() {
+		media = append(media, ProductMediaItem{
+			ID:               m.GetId(),
+			MediaType:        mediaTypeToString(m.GetMediaType()),
+			URL:              m.GetUrl(),
+			OriginalFilename: m.GetOriginalFilename(),
+			ContentType:      m.GetContentType(),
+			Size:             m.GetSize(),
+			Position:         m.GetPosition(),
+		})
+	}
+
 	return ProductItem{
 		ID:        item.GetId(),
 		Name:      item.GetName(),
@@ -393,5 +411,21 @@ func toProductItem(item *productpb.ProductItem) ProductItem {
 		Stock:     item.GetStock(),
 		CreatedAt: createdAt,
 		UpdatedAt: updatedAt,
+		Media:     media,
+	}
+}
+
+func mediaTypeToString(
+	mediaType productpb.ProductMediaType,
+) string {
+	switch mediaType {
+	case productpb.ProductMediaType_PRODUCT_MEDIA_TYPE_IMAGE:
+		return "image"
+
+	case productpb.ProductMediaType_PRODUCT_MEDIA_TYPE_VIDEO:
+		return "video"
+
+	default:
+		return "unspecified"
 	}
 }

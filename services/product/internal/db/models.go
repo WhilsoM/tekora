@@ -24,7 +24,7 @@ type ProductProductMedium struct {
 	ID               pgtype.UUID
 	ProductID        int64
 	ObjectKey        string
-	OriginalFilename *string
+	OriginalFilename string
 	ContentType      string
 	Size             int64
 	UploadedBy       pgtype.UUID

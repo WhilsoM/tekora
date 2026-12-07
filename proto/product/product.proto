@@ -24,12 +24,26 @@ message ProductItem {
     int32 stock = 5;
     google.protobuf.Timestamp created_at = 6;
     google.protobuf.Timestamp updated_at = 7;
+
+    repeated ProductMediaItem media = 8;
 }
 
 message ProductItemShort {
     int64 id = 1;
     string name = 2;
     int32 price = 3;
+
+    string main_image_url = 4;
+}
+
+message ProductMediaItem {
+    string id = 1;
+    ProductMediaType media_type = 2;
+    string url = 3;
+    string original_filename = 4;
+    string content_type = 5;
+    int64 size = 6;
+    int32 position = 7;
 }
 
 message GetProductsRequest {

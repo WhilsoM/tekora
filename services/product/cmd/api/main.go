@@ -22,6 +22,8 @@ import (
 	productmigrations "github.com/WhilsoM/tekora/services/product/migrations"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 func main() {
@@ -61,12 +63,12 @@ func run() error {
 
 	logger.Info("PostgreSQL ready")
 
-	_, err = storage.NewStorageS3Client(context.Background())
+	s3Storage, err := storage.NewS3Storage(startupCtx)
 	if err != nil {
-		logger.Error("failed to initialize S3", "error", err)
-	} else {
-		logger.Info("successfully connected to RustFS S3")
+		return fmt.Errorf("initialize S3 storage: %w", err)
 	}
+
+	logger.Info("successfully connected to RustFS S3")
 
 	port := ":50052"
 
@@ -82,11 +84,31 @@ func run() error {
 
 	queries := productdb.New(pool)
 
-	repo := psql.NewProductRepository(queries)
-	svc := core.NewProductService(repo)
+	productRepo := psql.NewProductRepository(queries)
+
+	mediaRepo := psql.NewProductMediaRepository(queries)
+
+	svc := core.NewProductService(
+		productRepo,
+		mediaRepo,
+		s3Storage,
+	)
+
 	grpcTransport := transport.NewProductServer(svc)
 
 	grpcServer := grpc.NewServer()
+	healthServer := health.NewServer()
+
+	healthpb.RegisterHealthServer(
+		grpcServer,
+		healthServer,
+	)
+
+	healthServer.SetServingStatus(
+		"",
+		healthpb.HealthCheckResponse_SERVING,
+	)
+
 	productpb.RegisterProductServiceServer(grpcServer, grpcTransport)
 
 	logger.Info("product grpc server started", "addr", cfg.GrpcAddr)

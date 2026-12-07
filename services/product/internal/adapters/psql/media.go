@@ -70,7 +70,7 @@ func (r *productMediaRepository) CreateProductMedia(
 			ProductID:        payload.ProductID,
 			MediaType:        string(payload.MediaType),
 			ObjectKey:        payload.ObjectKey,
-			OriginalFilename: &payload.OriginalFilename,
+			OriginalFilename: payload.OriginalFilename,
 			ContentType:      payload.ContentType,
 			Size:             payload.Size,
 			Position:         int16(payload.Position),
@@ -103,7 +103,7 @@ func toCoreProductMedia(
 	productID int64,
 	mediaType string,
 	objectKey string,
-	originalFilename *string,
+	originalFilename string,
 	contentType string,
 	size int64,
 	position int16,
@@ -115,11 +115,6 @@ func toCoreProductMedia(
 
 	if !createdAt.Valid {
 		return core.ProductMedia{}, fmt.Errorf("invalid created_at")
-	}
-
-	filename := ""
-	if originalFilename != nil {
-		filename = *originalFilename
 	}
 
 	b := id.Bytes
@@ -136,7 +131,7 @@ func toCoreProductMedia(
 		ProductID:        productID,
 		MediaType:        core.MediaType(mediaType),
 		ObjectKey:        objectKey,
-		OriginalFilename: filename,
+		OriginalFilename: originalFilename,
 		ContentType:      contentType,
 		Size:             size,
 		Position:         position,

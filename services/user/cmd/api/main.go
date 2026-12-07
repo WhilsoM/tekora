@@ -22,6 +22,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 const (
@@ -118,11 +121,23 @@ func newGRPCServer(pool *pgxpool.Pool) *grpc.Server {
 	svc := core.NewUserService(repo)
 	handler := transport.NewUserServer(svc)
 
-	server := grpc.NewServer()
+	grpcServer := grpc.NewServer()
 
-	userpb.RegisterUserServiceServer(server, handler)
+	healthServer := health.NewServer()
 
-	return server
+	healthpb.RegisterHealthServer(
+		grpcServer,
+		healthServer,
+	)
+
+	healthServer.SetServingStatus(
+		"",
+		healthpb.HealthCheckResponse_SERVING,
+	)
+
+	userpb.RegisterUserServiceServer(grpcServer, handler)
+
+	return grpcServer
 }
 
 func gracefulShutdown(

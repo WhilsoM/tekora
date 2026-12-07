@@ -96,15 +96,35 @@ func (q *Queries) GetProductByID(ctx context.Context, id int64) (ProductProduct,
 }
 
 const getProducts = `-- name: GetProducts :many
-SELECT id, name, price
-FROM product.products
-ORDER BY id DESC
+
+SELECT
+    p.id,
+    p.name,
+    p.price,
+    COALESCE(main_image.object_key, '') AS main_image_key
+FROM product.products p
+
+LEFT JOIN LATERAL (
+    SELECT
+        pm.object_key
+    FROM product.product_media pm
+    WHERE pm.product_id = p.id
+      AND pm.media_type = 'image'
+    ORDER BY
+        pm.position ASC,
+        pm.created_at ASC,
+        pm.id ASC
+    LIMIT 1
+) AS main_image ON TRUE
+
+ORDER BY p.id DESC
 `
 
 type GetProductsRow struct {
-	ID    int64
-	Name  string
-	Price int32
+	ID           int64
+	Name         string
+	Price        int32
+	MainImageKey string
 }
 
 func (q *Queries) GetProducts(ctx context.Context) ([]GetProductsRow, error) {
@@ -116,7 +136,12 @@ func (q *Queries) GetProducts(ctx context.Context) ([]GetProductsRow, error) {
 	var items []GetProductsRow
 	for rows.Next() {
 		var i GetProductsRow
-		if err := rows.Scan(&i.ID, &i.Name, &i.Price); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Price,
+			&i.MainImageKey,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -7,6 +7,7 @@ package productdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -63,7 +64,7 @@ type CreateProductMediaParams struct {
 	ProductID        int64
 	MediaType        string
 	ObjectKey        string
-	OriginalFilename *string
+	OriginalFilename string
 	ContentType      string
 	Size             int64
 	Position         int16
@@ -74,7 +75,7 @@ type CreateProductMediaRow struct {
 	ProductID        int64
 	MediaType        string
 	ObjectKey        string
-	OriginalFilename *string
+	OriginalFilename string
 	ContentType      string
 	Size             int64
 	Position         int16
@@ -109,8 +110,7 @@ func (q *Queries) CreateProductMedia(ctx context.Context, arg CreateProductMedia
 const deleteProductMediaByID = `-- name: DeleteProductMediaByID :execrows
 
 DELETE FROM product.product_media
-WHERE product_id = $1
-  AND id = $2
+WHERE product_id = $1 AND id = $2
 `
 
 type DeleteProductMediaByIDParams struct {
@@ -124,6 +124,98 @@ func (q *Queries) DeleteProductMediaByID(ctx context.Context, arg DeleteProductM
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getProductByIDWithMedia = `-- name: GetProductByIDWithMedia :many
+
+SELECT
+    p.id,
+    p.name,
+    p.price,
+    p.category,
+    p.stock,
+    p.created_at,
+    p.updated_at,
+
+    COALESCE(
+        pm.id,
+        '00000000-0000-0000-0000-000000000000'::uuid
+    ) AS media_id,
+
+    COALESCE(pm.media_type, '') AS media_type,
+    COALESCE(pm.object_key, '') AS object_key,
+    COALESCE(pm.original_filename, '') AS original_filename,
+    COALESCE(pm.content_type, '') AS content_type,
+    COALESCE(pm.size, 0)::BIGINT AS media_size,
+    COALESCE(pm.position, 0)::SMALLINT AS media_position,
+    COALESCE(pm.created_at, p.created_at) AS media_created_at
+
+FROM product.products p
+
+LEFT JOIN product.product_media pm
+    ON pm.product_id = p.id
+
+WHERE p.id = $1
+
+ORDER BY
+    pm.media_type,
+    pm.position,
+    pm.created_at,
+    pm.id
+`
+
+type GetProductByIDWithMediaRow struct {
+	ID               int64
+	Name             string
+	Price            int32
+	Category         string
+	Stock            int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	MediaID          pgtype.UUID
+	MediaType        string
+	ObjectKey        string
+	OriginalFilename string
+	ContentType      string
+	MediaSize        int64
+	MediaPosition    int16
+	MediaCreatedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) GetProductByIDWithMedia(ctx context.Context, id int64) ([]GetProductByIDWithMediaRow, error) {
+	rows, err := q.db.Query(ctx, getProductByIDWithMedia, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetProductByIDWithMediaRow
+	for rows.Next() {
+		var i GetProductByIDWithMediaRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Price,
+			&i.Category,
+			&i.Stock,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.MediaID,
+			&i.MediaType,
+			&i.ObjectKey,
+			&i.OriginalFilename,
+			&i.ContentType,
+			&i.MediaSize,
+			&i.MediaPosition,
+			&i.MediaCreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getProductMediaByProductID = `-- name: GetProductMediaByProductID :many
@@ -148,7 +240,7 @@ type GetProductMediaByProductIDRow struct {
 	ProductID        int64
 	MediaType        string
 	ObjectKey        string
-	OriginalFilename *string
+	OriginalFilename string
 	ContentType      string
 	Size             int64
 	Position         int16
