@@ -2,6 +2,7 @@ package transport
 
 import (
 	"context"
+	"io"
 
 	productpb "github.com/WhilsoM/tekora/pkg/gen/product"
 	"github.com/WhilsoM/tekora/services/product/internal/core"
@@ -15,6 +16,11 @@ type productService interface {
 	DeleteProductByID(ctx context.Context, id int64) error
 	CreateProduct(ctx context.Context, payload core.CreateProductPayload) (core.ProductItem, error)
 	UpdateProductByID(ctx context.Context, id int64, payload core.UpdateProductPayload) (core.ProductItem, error)
+	UploadProductMedia(
+		ctx context.Context,
+		payload core.UploadProductMediaPayload,
+		body io.Reader,
+	) (core.ProductMedia, error)
 }
 
 type productServer struct {
@@ -44,9 +50,10 @@ func (s *productServer) GetProducts(ctx context.Context, req *productpb.GetProdu
 
 	for i, v := range products {
 		res[i] = &productpb.ProductItemShort{
-			Id:    v.ID,
-			Name:  v.Name,
-			Price: v.Price,
+			Id:           v.ID,
+			Name:         v.Name,
+			Price:        v.Price,
+			MainImageUrl: v.MainImageURL,
 		}
 	}
 
@@ -63,6 +70,24 @@ func (s *productServer) GetProductByID(ctx context.Context, req *productpb.GetPr
 		return nil, toGRPCError(err)
 	}
 
+	media := make(
+		[]*productpb.ProductMediaItem,
+		0,
+		len(product.Media),
+	)
+
+	for _, item := range product.Media {
+		media = append(media, &productpb.ProductMediaItem{
+			Id:               item.ID,
+			MediaType:        toProtoMediaType(item.MediaType),
+			Url:              item.URL,
+			OriginalFilename: item.OriginalFilename,
+			ContentType:      item.ContentType,
+			Size:             item.Size,
+			Position:         int32(item.Position),
+		})
+	}
+
 	return &productpb.GetProductByIDResponse{
 		Item: &productpb.ProductItem{
 			Id:        product.ID,
@@ -72,6 +97,8 @@ func (s *productServer) GetProductByID(ctx context.Context, req *productpb.GetPr
 			Stock:     product.Stock,
 			CreatedAt: timestamppb.New(product.CreatedAt),
 			UpdatedAt: timestamppb.New(product.UpdatedAt),
+
+			Media: media,
 		},
 	}, nil
 }
@@ -135,4 +162,19 @@ func (s *productServer) UpdateProductByID(ctx context.Context, req *productpb.Up
 			UpdatedAt: timestamppb.New(product.UpdatedAt),
 		},
 	}, nil
+}
+
+func toProtoMediaType(
+	mediaType core.MediaType,
+) productpb.ProductMediaType {
+	switch mediaType {
+	case core.MediaTypeImage:
+		return productpb.ProductMediaType_PRODUCT_MEDIA_TYPE_IMAGE
+
+	case core.MediaTypeVideo:
+		return productpb.ProductMediaType_PRODUCT_MEDIA_TYPE_VIDEO
+
+	default:
+		return productpb.ProductMediaType_PRODUCT_MEDIA_TYPE_UNSPECIFIED
+	}
 }

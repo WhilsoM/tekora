@@ -1,6 +1,7 @@
 package core
 
 import (
+	"io"
 	"strings"
 	"unicode/utf8"
 )
@@ -101,6 +102,63 @@ func validateUpdateProduct(
 		return payload, &ValidationError{
 			Field:   "stock",
 			Message: "must be greater than or equal to zero",
+		}
+	}
+
+	return payload, nil
+}
+
+func validateUploadProductMedia(
+	payload UploadProductMediaPayload,
+	body io.Reader,
+) (UploadProductMediaPayload, error) {
+	if payload.ProductID <= 0 {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "product_id",
+			Message: "must be greater than zero",
+		}
+	}
+
+	if payload.Size <= 0 {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "size",
+			Message: "must be greater than zero",
+		}
+	}
+
+	if payload.Position < 0 {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "position",
+			Message: "must be greater than or equal to zero",
+		}
+	}
+
+	payload.OriginalFilename = strings.TrimSpace(
+		payload.OriginalFilename,
+	)
+
+	payload.ContentType = strings.TrimSpace(
+		payload.ContentType,
+	)
+
+	if payload.OriginalFilename == "" {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "original_filename",
+			Message: "is required",
+		}
+	}
+
+	if payload.ContentType == "" {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "content_type",
+			Message: "is required",
+		}
+	}
+
+	if body == nil {
+		return UploadProductMediaPayload{}, &ValidationError{
+			Field:   "body",
+			Message: "body field is required",
 		}
 	}
 

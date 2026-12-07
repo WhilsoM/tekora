@@ -20,13 +20,15 @@ type ProductProduct struct {
 	UpdatedAt time.Time
 }
 
-type ProductProductImage struct {
+type ProductProductMedium struct {
 	ID               pgtype.UUID
 	ProductID        int64
 	ObjectKey        string
-	OriginalFilename *string
-	ContentType      *string
-	Size             *int64
+	OriginalFilename string
+	ContentType      string
+	Size             int64
 	UploadedBy       pgtype.UUID
 	CreatedAt        pgtype.Timestamptz
+	MediaType        string
+	Position         int16
 }

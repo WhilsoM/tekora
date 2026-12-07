@@ -12,6 +12,8 @@ service ProductService {
     rpc DeleteProductByID(DeleteProductByIDRequest) returns (DeleteProductByIDResponse);
     rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
     rpc UpdateProductByID(UpdateProductByIDRequest) returns (UpdateProductByIDResponse);
+
+    rpc UploadProductMedia(stream UploadProductMediaRequest) returns (UploadProductMediaResponse);
 }
 
 message ProductItem {
@@ -22,12 +24,26 @@ message ProductItem {
     int32 stock = 5;
     google.protobuf.Timestamp created_at = 6;
     google.protobuf.Timestamp updated_at = 7;
+
+    repeated ProductMediaItem media = 8;
 }
 
 message ProductItemShort {
     int64 id = 1;
     string name = 2;
     int32 price = 3;
+
+    string main_image_url = 4;
+}
+
+message ProductMediaItem {
+    string id = 1;
+    ProductMediaType media_type = 2;
+    string url = 3;
+    string original_filename = 4;
+    string content_type = 5;
+    int64 size = 6;
+    int32 position = 7;
 }
 
 message GetProductsRequest {
@@ -77,4 +93,35 @@ message UpdateProductByIDRequest {
 
 message UpdateProductByIDResponse {
     ProductItem item = 1;
+}
+
+enum ProductMediaType {
+    PRODUCT_MEDIA_TYPE_UNSPECIFIED = 0;
+    PRODUCT_MEDIA_TYPE_IMAGE = 1;
+    PRODUCT_MEDIA_TYPE_VIDEO = 2;
+}
+
+message UploadProductMediaMetadata {
+    int64 product_id = 1;
+    ProductMediaType media_type = 2;
+    string original_filename = 3;
+    string content_type = 4;
+    int64 size = 5;
+    int32 position = 6;
+}
+
+message UploadProductMediaChunk {
+    bytes data = 1;
+}
+
+message UploadProductMediaRequest {
+    oneof payload {
+        UploadProductMediaMetadata metadata = 1;
+        UploadProductMediaChunk chunk = 2;
+    }
+}
+
+message UploadProductMediaResponse {
+    string media_id = 1;
+    string object_key = 2;
 }

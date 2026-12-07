@@ -19,6 +19,10 @@ COPY services/gateway/ ./services/gateway/
 
 WORKDIR /app/services/gateway
 
+RUN echo "=== WORKDIR ===" && pwd && \
+    echo "=== GO.MOD ===" && cat go.mod && \
+    echo "=== GO ENV ===" && go env GOMOD
+
 RUN CGO_ENABLED=0 GOOS=linux \
     go build -trimpath -o /app/gateway ./cmd/api
 

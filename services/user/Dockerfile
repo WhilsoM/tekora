@@ -30,12 +30,12 @@ RUN CGO_ENABLED=0 GOOS=linux \
 
 FROM alpine:latest
 
-RUN apk --no-cache add ca-certificates
+RUN apk add --no-cache ca-certificates netcat-openbsd
 
 WORKDIR /app
 
 COPY --from=builder /app/user ./user
 
-EXPOSE 50052
+EXPOSE 50051
 
 CMD ["./user"]
