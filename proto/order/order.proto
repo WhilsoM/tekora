@@ -62,7 +62,6 @@ message GetOrderByIDResponse {
     repeated OrderItem items = 2;
 }
 
-// todo: not now
 message DeleteOrderByIDRequest {
     int64 id = 1;
 }

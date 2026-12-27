@@ -15,6 +15,7 @@ import (
 	"github.com/WhilsoM/tekora/services/gateway/internal/clients/user"
 	"github.com/WhilsoM/tekora/services/gateway/internal/config"
 	"github.com/WhilsoM/tekora/services/gateway/internal/myjwt"
+	"github.com/go-chi/cors"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -63,6 +64,30 @@ func run(logger *slog.Logger) error {
 	productHandler := product.NewProductClient(productServiceClient)
 
 	router := chi.NewRouter()
+
+	router.Use(cors.Handler(cors.Options{
+		AllowedOrigins: []string{
+			"http://localhost:5500",
+		},
+		AllowedMethods: []string{
+			http.MethodGet,
+			http.MethodPost,
+			http.MethodPut,
+			http.MethodPatch,
+			http.MethodDelete,
+			http.MethodOptions,
+		},
+		AllowedHeaders: []string{
+			"Accept",
+			"Authorization",
+			"Content-Type",
+		},
+		ExposedHeaders: []string{
+			"Content-Length",
+		},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
 
 	router.Use(middleware.RequestID)
 	router.Use(middleware.Logger)

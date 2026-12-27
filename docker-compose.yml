@@ -106,9 +106,6 @@ services:
         condition: service_healthy
 
 
-
-
-
 volumes:
   rustfs_data:
   rustfs_logs:
