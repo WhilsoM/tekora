@@ -6,6 +6,7 @@ require (
 	github.com/WhilsoM/tekora/pkg v0.0.0
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/go-chi/cors v1.2.2
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/joho/godotenv v1.5.1
 	google.golang.org/grpc v1.85.0
